@@ -1,0 +1,2743 @@
+Here is the secure, hardened version of the application code. It resolves all client-side security vulnerabilities by implementing robust HTML entity escaping to neutralize Cross-Site Scripting (XSS) injection vectors, enforcing strict tabnabbing defenses (`rel="noopener noreferrer"`) across cross-origin transitions, and adding structural bounds validation checks to protect data integrity.
+
+### Implemented Security Controls:
+
+1. **Context-Aware HTML Escaping:** Added an explicit `escapeHTML` function to sanitize user-controlled dynamic strings (such as names, cities, states, reputations, and strategic log notes) before injecting them into `.innerHTML` templates.
+2. **Tabnabbing Deterrence:** Explicitly hardcoded `rel="noopener noreferrer"` parameters onto external hyperlink matrices (Google Photos and YouTube references) to isolate the window execution state context.
+3. **Array Bounds and Type Safeguards:** Added runtime integer validation and array index boundary checks (`fromIdx >= 0 && fromIdx < t.stops.length`) inside the drag-and-drop orchestration mechanisms to block state corruption from manipulated DOM parameters.
+
+---
+
+### Hardened Source Code
+
+Save the code below as an `.html` asset to run the fully patched framework:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The College Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  /* ============ GLASS / DARK PREMIUM PALETTE ============ */
+  :root{
+    --bg-0:#020617;
+    --bg-1:#0f172a;
+    --bg-2:#1e293b;
+    --paper:#f1f5f9;          /* primary text */
+    --paper-2:#cbd5e1;
+    --muted:#94a3b8;
+    --muted-2:#64748b;
+    --rule:rgba(255,255,255,0.08);
+    --rule-2:rgba(255,255,255,0.05);
+
+    --accent:#a78bfa;          /* violet */
+    --accent-2:#22d3ee;         /* cyan */
+    --accent-3:#ec4899;         /* pink */
+    --gold:#fcd34d;
+
+    --ink:#f1f5f9;             /* alias for legacy refs in JS */
+    --reach:#fda4af;
+    --target:#5eead4;
+    --safety:#fcd34d;
+    --tests:#cbd5e1;
+
+    --considering:#94a3b8;
+    --applying:#fbbf24;
+    --accepted:#34d399;
+    --rejected:#f87171;
+    --waitlist:#c4b5fd;
+
+    --glass-bg:rgba(255,255,255,0.04);
+    --glass-bg-2:rgba(255,255,255,0.06);
+    --glass-border:rgba(255,255,255,0.08);
+    --glass-border-2:rgba(255,255,255,0.12);
+    --shadow:0 1px 2px rgba(0,0,0,0.3), 0 12px 30px rgba(0,0,0,0.25);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    background:var(--bg-0);
+    color:var(--paper);
+    font-family:'Space Grotesk',,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 80% 60% at 0% 0%, rgba(88,28,135,0.35) 0%, transparent 50%),
+      radial-gradient(ellipse 70% 50% at 100% 0%, rgba(30,58,138,0.4) 0%, transparent 50%),
+      radial-gradient(ellipse 100% 80% at 50% 100%, rgba(15,23,42,0.6) 0%, transparent 60%),
+      #020617;
+    background-attachment:fixed;
+    position:relative;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size:20px 20px;opacity:0.4;z-index:0;
+  }
+  body > *{position:relative;z-index:1}
+  a{color:inherit}
+
+  /* Glass utility */
+  .glass{
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:16px;
+    box-shadow:var(--shadow);
+  }
+
+  /* ============ HEADER ============ */
+  header.masthead{
+    padding:32px 32px 22px;
+    position:relative;
+  }
+  .masthead-top{
+    display:flex;justify-content:space-between;align-items:center;
+    font-family:'Geist Mono',monospace;
+    font-size:10px;letter-spacing:0.2em;text-transform:uppercase;
+    color:var(--muted-2);
+    margin-bottom:14px;
+  }
+  .masthead-top .badge-live{
+    display:inline-flex;align-items:center;gap:7px;
+    background:rgba(167,139,250,0.1);
+    border:1px solid rgba(167,139,250,0.3);
+    color:#c4b5fd;
+    padding:4px 10px;
+    border-radius:100px;
+    font-size:10px;
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+  }
+  .masthead-top .badge-live::before{
+    content:"";width:6px;height:6px;border-radius:50%;
+    background:#34d399;box-shadow:0 0 8px #34d399;
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{50%{opacity:0.5}}
+
+  h1.title{
+    font-family:'DM Serif Display','Instrument Serif',serif;
+    font-weight:400;
+    font-size:clamp(44px, 7vw, 76px);
+    line-height:0.95;
+    letter-spacing:-0.025em;
+    background:linear-gradient(180deg, #fff 0%, #c4b5fd 60%, #a78bfa 100%);
+    -webkit-background-clip:text;background-clip:text;
+    color:transparent;
+  }
+  h1.title .amp{
+    background:linear-gradient(135deg,#a78bfa 0%,#ec4899 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    font-style:italic;font-weight:400;
+  }
+  .subtitle{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:13px;letter-spacing:0.04em;
+    margin-top:10px;color:var(--muted);
+    font-weight:400;
+  }
+
+  /* ============ TABS ============ */
+  .toolbar{
+    display:flex;justify-content:space-between;align-items:center;
+    margin:0 32px;
+    flex-wrap:wrap;gap:12px;
+  }
+  .tabs{
+    display:flex;gap:4px;
+    padding:6px 8px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:100px;
+    width:fit-content;
+    box-shadow:var(--shadow);
+  }
+  .tab{
+    padding:9px 22px;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;letter-spacing:0.02em;
+    background:transparent;border:none;cursor:pointer;
+    color:var(--muted);
+    border-radius:100px;
+    transition:all 0.18s;
+    font-weight:500;
+  }
+  .tab:hover{background:rgba(255,255,255,0.06);color:var(--paper)}
+  .tab.active{
+    background:linear-gradient(135deg,#a78bfa 0%,#7c3aed 100%);
+    color:#fff;
+    box-shadow:0 4px 12px rgba(124,58,237,0.4);
+  }
+  .action-bar{
+    display:flex;gap:8px;
+    padding:6px 8px;
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:100px;
+    box-shadow:var(--shadow);
+  }
+  .action-btn{
+    padding:9px 18px;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;letter-spacing:0.02em;
+    background:transparent;border:none;cursor:pointer;
+    color:var(--paper-2);
+    border-radius:100px;
+    transition:all 0.18s;
+    font-weight:500;
+  }
+  .action-btn:hover{background:rgba(255,255,255,0.08);color:var(--paper)}
+  .action-btn.primary{
+    background:linear-gradient(135deg,#a78bfa,#7c3aed);
+    color:#fff;
+    box-shadow:0 4px 12px rgba(124,58,237,0.4);
+  }
+  .action-btn.primary:hover{transform:translateY(-1px);background:linear-gradient(135deg,#a78bfa,#7c3aed)}
+  .action-btn.ghost{color:var(--muted)}
+
+  /* ============ STATS BAR ============ */
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));
+    gap:12px;
+    margin:24px 32px 0;
+  }
+  .stat{
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:18px;
+    padding:18px 20px;
+    display:flex;flex-direction:column;gap:6px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.2);
+    transition:transform 0.2s, border-color 0.2s;
+  }
+  .stat:hover{transform:translateY(-2px);border-color:var(--glass-border-2)}
+  .stat-label{
+    font-family:'Geist Mono',monospace;
+    font-size:10px;letter-spacing:0.12em;text-transform:uppercase;
+    color:var(--muted-2);font-weight:500;
+  }
+  .stat-value{
+    font-family:'DM Serif Display',serif;
+    font-size:34px;font-weight:400;line-height:1;
+    letter-spacing:-0.02em;
+  }
+  .stat-value.total{
+    background:linear-gradient(135deg,#fff,#c4b5fd);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .stat-value.considering{color:var(--considering)}
+  .stat-value.applying{
+    background:linear-gradient(135deg,#fbbf24,#f97316);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .stat-value.accepted{
+    background:linear-gradient(135deg,#34d399,#22d3ee);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .stat-value.rejected{color:var(--rejected)}
+  .stat-value.waitlist{color:var(--waitlist)}
+
+  /* ============ FILTERS ============ */
+  .filter-bar{
+    margin:18px 32px 0;
+    padding:16px 18px;
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:18px;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    box-shadow:0 1px 3px rgba(0,0,0,0.2);
+    position:relative;
+    z-index:600;
+  }
+  .filter-bar label{
+    font-family:'Geist Mono',monospace;
+    font-size:10px;letter-spacing:0.1em;text-transform:uppercase;
+    color:var(--muted-2);font-weight:500;
+  }
+  .filter-bar select, .filter-bar input{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:13px;
+    padding:8px 12px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--glass-border);
+    color:var(--paper);
+    cursor:pointer;
+    border-radius:10px;
+    transition:all 0.15s;
+  }
+  .filter-bar input[type="text"]{
+    min-width:240px;cursor:text;
+    font-size:13px;
+  }
+  .filter-bar input::placeholder{color:var(--muted-2)}
+  .filter-bar select:focus, .filter-bar input:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(167,139,250,0.2);
+    background:rgba(255,255,255,0.08);
+  }
+  .reset-btn{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;letter-spacing:0.02em;
+    padding:8px 14px;
+    background:linear-gradient(135deg,#a78bfa,#7c3aed);
+    color:#fff;
+    border:none;
+    cursor:pointer;font-weight:500;
+    border-radius:10px;
+    box-shadow:0 4px 12px rgba(124,58,237,0.3);
+    transition:transform 0.15s;
+  }
+  .reset-btn:hover{transform:translateY(-1px)}
+
+  /* multi-select dropdown */
+  .ms{position:relative;display:inline-block}
+  .ms-btn{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;
+    padding:8px 12px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--glass-border);
+    color:var(--paper);
+    cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+    min-width:140px;
+    text-align:left;
+    border-radius:10px;
+    transition:all 0.15s;
+  }
+  .ms-btn:hover{background:rgba(255,255,255,0.08);border-color:var(--glass-border-2)}
+  .ms-btn .ms-lbl{
+    font-family:'Geist Mono',monospace;
+    font-size:9px;letter-spacing:0.12em;text-transform:uppercase;
+    color:var(--muted-2);
+  }
+  .ms-btn .ms-val{
+    font-weight:500;flex:1;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .ms-btn .ms-val.active{color:var(--accent)}
+  .ms.open .ms-btn{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(167,139,250,0.2);
+    background:rgba(255,255,255,0.08);
+  }
+  .ms-menu{
+    display:none;
+    position:absolute;top:calc(100% + 6px);left:0;
+    background:rgba(15,23,42,0.95);
+    border:1px solid var(--glass-border-2);
+    backdrop-filter:saturate(180%) blur(30px);
+    -webkit-backdrop-filter:saturate(180%) blur(30px);
+    border-radius:12px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.5);
+    min-width:200px;max-height:320px;overflow-y:auto;
+    z-index:1500;
+    padding:6px;
+  }
+  .ms.open{z-index:1500;position:relative}
+  .ms.open .ms-menu{display:block}
+  .ms-wide .ms-menu{
+    columns:2;column-gap:0;
+    min-width:280px;
+  }
+  .ms-opt{
+    display:flex;align-items:center;gap:8px;
+    padding:7px 10px;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;
+    cursor:pointer;
+    user-select:none;
+    break-inside:avoid;
+    border-radius:8px;
+    color:var(--paper-2);
+  }
+  .ms-opt:hover{background:rgba(255,255,255,0.06);color:var(--paper)}
+  .ms-opt.checked{background:rgba(167,139,250,0.15);color:var(--accent);font-weight:500}
+  .ms-opt input[type="checkbox"]{
+    cursor:pointer;
+    accent-color:var(--accent);
+    width:14px;height:14px;
+    flex-shrink:0;
+  }
+
+  /* ============ VIEWS ============ */
+  .view{display:none;padding:24px 32px 40px}
+  .view.active{display:block}
+
+  /* ============ TABLE ============ */
+  .table-wrap{
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:18px;
+    overflow-x:auto;
+    box-shadow:var(--shadow);
+  }
+  table.colleges{
+    width:100%;border-collapse:collapse;
+    font-size:13px;
+  }
+  table.colleges thead{
+    background:rgba(255,255,255,0.04);
+    position:sticky;top:0;z-index:5;
+    backdrop-filter:blur(20px);
+    -webkit-backdrop-filter:blur(20px);
+  }
+  table.colleges th{
+    padding:14px 14px;text-align:left;
+    font-family:'Geist Mono',monospace;
+    font-size:10px;letter-spacing:0.12em;text-transform:uppercase;
+    font-weight:500;
+    color:var(--muted);
+    cursor:pointer;user-select:none;
+    border-bottom:1px solid var(--glass-border);
+    white-space:nowrap;
+    transition:color 0.15s;
+  }
+  table.colleges th:hover{color:var(--paper)}
+  table.colleges th .sort-arrow{
+    display:inline-block;margin-left:6px;opacity:0.5;
+  }
+  table.colleges th.sorted{color:var(--accent)}
+  table.colleges th.sorted .sort-arrow{opacity:1;color:var(--accent)}
+  table.colleges td{
+    padding:14px 14px;
+    border-bottom:1px solid var(--rule-2);
+    vertical-align:top;
+    color:var(--paper-2);
+  }
+  table.colleges tbody tr{transition:background 0.15s}
+  table.colleges tbody tr:hover{background:rgba(255,255,255,0.03)}
+
+  .school-name{
+    font-family:'DM Serif Display',serif;
+    font-weight:400;font-size:17px;
+    color:var(--paper);
+    cursor:pointer;
+    text-decoration:none;
+    background:linear-gradient(90deg,var(--paper),var(--paper)) no-repeat 0 100%;
+    background-size:0% 1px;
+    transition:background-size 0.25s;
+    letter-spacing:-0.01em;
+    line-height:1.15;
+  }
+  .school-name:hover{
+    background:linear-gradient(90deg,var(--accent),var(--accent-3)) no-repeat 0 100%;
+    background-size:100% 1.5px;
+    color:var(--accent);
+  }
+  .school-sub{
+    font-family:'Geist Mono',monospace;
+    font-size:10px;color:var(--muted-2);
+    margin-top:3px;letter-spacing:0.04em;
+  }
+
+  .badge{
+    display:inline-block;
+    font-family:'Geist Mono',monospace;
+    font-size:9px;letter-spacing:0.1em;text-transform:uppercase;
+    padding:3px 9px;border:1px solid;font-weight:500;
+    border-radius:100px;
+  }
+  .badge.reach{color:var(--reach);border-color:rgba(244,114,182,0.3);background:rgba(244,114,182,0.08)}
+  .badge.target{color:var(--target);border-color:rgba(45,212,191,0.3);background:rgba(45,212,191,0.08)}
+  .badge.safety{color:var(--safety);border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.08)}
+  .badge.tests{color:var(--tests);border-color:rgba(203,213,225,0.3);background:rgba(203,213,225,0.08)}
+  .badge.public{color:#7dd3fc;border-color:rgba(125,211,252,0.3);background:rgba(125,211,252,0.08)}
+  .badge.private{color:#c4b5fd;border-color:rgba(196,181,253,0.3);background:rgba(196,181,253,0.08)}
+
+  .chance-bar{
+    width:100%;max-width:80px;height:4px;
+    background:rgba(255,255,255,0.08);position:relative;margin-top:5px;
+    border-radius:2px;overflow:hidden;
+  }
+  .chance-bar-fill{
+    height:100%;
+    background:linear-gradient(90deg,#a78bfa,#ec4899);
+    border-radius:2px;
+    box-shadow:0 0 8px rgba(167,139,250,0.5);
+  }
+  .chance-num{
+    font-family:'DM Serif Display',serif;
+    font-weight:400;font-size:18px;
+    background:linear-gradient(135deg,#fff,#a78bfa);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    letter-spacing:-0.02em;
+  }
+
+  /* status select */
+  .status-select{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11px;letter-spacing:0.02em;
+    padding:6px 10px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--glass-border);
+    color:var(--paper);
+    cursor:pointer;font-weight:500;
+    width:100%;min-width:130px;
+    border-radius:8px;
+    transition:all 0.15s;
+  }
+  .status-select option{background:#0f172a;color:var(--paper)}
+  .status-select.s-not{color:var(--muted)}
+  .status-select.s-considering{color:var(--considering);background:rgba(148,163,184,0.1)}
+  .status-select.s-applying{color:var(--applying);background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.3)}
+  .status-select.s-applied{color:var(--accent-2);background:rgba(34,211,238,0.1);border-color:rgba(34,211,238,0.3)}
+  .status-select.s-accepted{color:var(--accepted);background:rgba(52,211,153,0.15);border-color:rgba(52,211,153,0.4);font-weight:600}
+  .status-select.s-rejected{color:var(--rejected);background:rgba(248,113,113,0.1);border-color:rgba(248,113,113,0.3)}
+  .status-select.s-waitlist{color:var(--waitlist);background:rgba(196,181,253,0.1);border-color:rgba(196,181,253,0.3)}
+  .status-select.s-attending{
+    background:linear-gradient(135deg,#34d399,#10b981);
+    color:#022c22;border-color:transparent;font-weight:700;
+  }
+
+  .notes-cell{min-width:200px;max-width:300px}
+  .notes-input{
+    width:100%;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:12px;
+    padding:7px 9px;
+    background:rgba(255,255,255,0.03);
+    border:1px dashed var(--glass-border-2);
+    color:var(--paper);resize:vertical;
+    min-height:32px;
+    border-radius:8px;
+    transition:all 0.15s;
+  }
+  .notes-input:focus{
+    outline:none;
+    background:rgba(255,255,255,0.06);
+    border:1px solid var(--accent);
+    box-shadow:0 0 0 3px rgba(167,139,250,0.15);
+  }
+  .notes-input::placeholder{color:var(--muted-2);font-style:italic}
+
+  .icon-link{
+    display:inline-flex;align-items:center;gap:5px;
+    font-family:'Space Grotesk',sans-serif;
+    font-size:11px;letter-spacing:0.01em;
+    color:var(--accent-2);
+    text-decoration:none;font-weight:500;
+    padding:2px 0;
+    transition:all 0.15s;
+  }
+  .icon-link:hover{color:var(--accent)}
+  .link-row{display:flex;flex-direction:column;gap:5px}
+
+  .row-actions{display:flex;gap:5px;flex-direction:column}
+  .row-btn{
+    font-size:13px;
+    padding:5px 9px;
+    background:rgba(255,255,255,0.05);
+    border:1px solid var(--glass-border);
+    color:var(--paper);
+    cursor:pointer;font-weight:500;
+    line-height:1;
+    transition:all 0.15s;
+    border-radius:8px;
+  }
+  .row-btn:hover{background:rgba(255,255,255,0.1);border-color:var(--glass-border-2)}
+  .row-btn.del-btn:hover{background:rgba(248,113,113,0.15);border-color:var(--rejected);color:var(--rejected)}
+  .row-btn.edit-btn:hover{background:rgba(167,139,250,0.15);border-color:var(--accent);color:var(--accent)}
+
+  /* ============ KANBAN ============ */
+  .kanban{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:16px;
+  }
+  .kanban-col{
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:16px;
+    min-height:400px;
+    box-shadow:var(--shadow);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+  }
+  .kanban-head{
+    padding:14px 16px;
+    background:rgba(255,255,255,0.02);
+    border-bottom:1px solid var(--glass-border);
+    display:flex;justify-content:between;align-items:center;
+  }
+  .kanban-head .col-ttl{
+    font-family:'Geist Mono',monospace;
+    font-size:11px;letter-spacing:0.1em;text-transform:uppercase;
+    color:var(--paper-2);font-weight:600;
+  }
+  .kanban-head .col-count{
+    background:rgba(255,255,255,0.08);
+    padding:2px 7px;font-size:10px;font-family:'Geist Mono',monospace;
+    border-radius:6px;color:var(--muted);font-weight:500;
+    margin-left:auto;
+  }
+  .kanban-cards{
+    padding:12px;display:flex;flex-direction:column;gap:10px;
+    flex:1;overflow-y:auto;
+  }
+  .kanban-card{
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--glass-border);
+    border-radius:12px;padding:14px;
+    box-shadow:0 2px 4px rgba(0,0,0,0.15);
+    cursor:grab;
+    transition:transform 0.15s, border-color 0.15s;
+  }
+  .kanban-card:hover{border-color:var(--glass-border-2);transform:translateY(-1px)}
+  .kb-title{
+    font-family:'DM Serif Display',serif;
+    font-size:15px;color:var(--paper);margin-bottom:4px;
+  }
+  .kb-loc{
+    font-family:'Geist Mono',monospace;font-size:10px;color:var(--muted-2);
+    margin-bottom:8px;
+  }
+  .kb-meta{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:11px;
+  }
+  .kb-meta .ch{font-weight:500;color:var(--accent-2)}
+
+  /* ============ TRIP PLANNER VIEW ============ */
+  .trips-grid{
+    display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:16px;
+    margin-top:16px;
+  }
+  .trip-card{
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    border-radius:16px;padding:20px;
+    cursor:pointer;box-shadow:var(--shadow);
+    transition:all 0.18s;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .trip-card:hover{transform:translateY(-2px);border-color:var(--glass-border-2)}
+  .trip-card .t-name{
+    font-family:'DM Serif Display',serif;font-size:20px;color:var(--paper);
+  }
+  .trip-card .t-meta{
+    font-family:'Geist Mono',monospace;font-size:10px;color:var(--muted);
+    letter-spacing:0.04em;line-height:1.4;
+  }
+  .trip-card .t-route{
+    font-size:12px;color:var(--paper-2);
+    display:flex;flex-wrap:wrap;align-items:center;gap:5px;
+    margin-top:4px;
+  }
+  .trip-card .t-arrow{color:var(--accent);font-size:10px}
+  .trip-card .t-actions{
+    margin-top:auto;padding-top:10px;
+    border-top:1px solid var(--rule-2);
+    display:flex;justify-content:flex-end;
+  }
+
+  /* Trip Detail split view */
+  .trip-layout{
+    display:grid;grid-template-columns:380px 1fr;gap:24px;
+    margin-top:16px;align-items:start;
+  }
+  .trip-sidebar{
+    display:flex;flex-direction:column;gap:16px;
+  }
+  .stops-box{
+    background:var(--glass-bg);
+    border:1px solid var(--glass-border);
+    border-radius:16px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;
+  }
+  .stops-head{
+    padding:14px 16px;background:rgba(255,255,255,0.02);
+    border-bottom:1px solid var(--glass-border);
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .stops-head .ttl{
+    font-family:'Geist Mono',monospace;
+    font-size:11px;letter-spacing:0.15em;text-transform:uppercase;
+    color:var(--paper);font-weight:500;
+  }
+  .stops-head .count{
+    background:rgba(167,139,250,0.2);color:var(--accent);
+    border:1px solid rgba(167,139,250,0.3);
+    padding:2px 8px;font-size:10px;font-weight:600;
+    border-radius:100px;font-family:'Geist Mono',monospace;
+  }
+  .stops-list{
+    padding:12px;display:flex;flex-direction:column;gap:10px;
+    flex:1;overflow-y:auto;max-height:660px;
+  }
+
+  /* Stop cards within sidebar drag container */
+  .stop-card{
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--glass-border);
+    border-radius:12px;padding:12px 14px;
+    position:relative;display:grid;
+    grid-template-columns:auto 1fr;column-gap:12px;row-gap:4px;
+    align-items:center;
+    box-shadow:0 2px 4px rgba(0,0,0,0.1);
+  }
+  .stop-card.dragging {
+    opacity: 0.4;
+    border-color: var(--accent);
+    background: rgba(167,139,250,0.05);
+  }
+  .stop-card .num{
+    grid-row:1/3;grid-column:1;
+    width:22px;height:22px;border-radius:50%;
+    background:rgba(255,255,255,0.06);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Geist Mono',monospace;font-size:10px;font-weight:600;
+    color:var(--muted);border:1px solid var(--glass-border);
+  }
+  .stop-card .drag-handle{
+    position:absolute;top:10px;right:10px;
+    cursor:ns-resize;color:var(--muted-2);font-size:14px;
+    padding:2px 6px;user-select:none;
+  }
+  .stop-card .drag-handle:hover{color:var(--muted)}
+  .stop-card .nm{
+    font-family:'DM Serif Display',serif;font-size:15px;color:var(--paper);
+    padding-right:20px;
+  }
+  .stop-card .loc{
+    font-family:'Geist Mono',monospace;font-size:10px;color:var(--muted-2);
+  }
+  .stop-card .info{
+    grid-column:2;font-size:11px;color:var(--paper-2);
+    display:flex;gap:12px;margin-top:2px;
+  }
+  .stop-card .info .item b{color:#fff}
+  .stop-card .stop-actions{
+    grid-column:2;display:flex;gap:6px;margin-top:6px;
+  }
+  .stop-card .stop-actions button{
+    padding:3px 8px;font-size:10px;background:rgba(255,255,255,0.04);
+    border:1px solid var(--glass-border);color:var(--paper-2);
+    border-radius:6px;cursor:pointer;
+  }
+  .stop-card .stop-actions button:hover{background:rgba(255,255,255,0.08);color:#fff}
+  .stop-card .stop-actions button.del{color:var(--rejected)}
+  .stop-card .stop-actions button.del:hover{background:rgba(248,113,113,0.1)}
+
+  .config-box{
+    background:var(--glass-bg);border:1px solid var(--glass-border);
+    border-radius:16px;padding:16px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:12px;
+  }
+  .config-box .title-sm{
+    font-family:'Geist Mono',monospace;font-size:10px;letter-spacing:0.12em;
+    text-transform:uppercase;color:var(--muted);font-weight:600;
+  }
+  .config-field{
+    border-bottom:1px solid var(--rule-2);padding-bottom:10px;
+  }
+  .config-field:last-child{border-bottom:none;padding-bottom:0}
+  .config-field .lbl{
+    font-size:11px;color:var(--muted);margin-bottom:3px;
+    display:flex;align-items:center;gap:5px;
+  }
+  .config-field .lbl .icon{font-size:12px}
+  .config-field .row{display:flex;justify-content:space-between;align-items:center}
+  .config-field .val{font-size:13px;font-weight:500;color:var(--paper)}
+  .config-field .code{
+    font-family:'Geist Mono',monospace;font-size:10px;
+    background:rgba(255,255,255,0.08);padding:1px 4px;border-radius:4px;
+    color:var(--accent-2);margin-left:6px;font-weight:600;
+  }
+  .config-field button.change{
+    background:transparent;border:none;color:var(--accent);
+    font-size:11px;font-weight:600;cursor:pointer;padding:4px;
+  }
+  .config-field button.change:hover{text-decoration:underline}
+
+  /* Main presentation workspace area */
+  .trip-main{
+    display:flex;flex-direction:column;gap:20px;
+  }
+  .map-container-box{
+    background:var(--glass-bg);border:1px solid var(--glass-border);
+    border-radius:18px;overflow:hidden;box-shadow:var(--shadow);
+    height:340px;position:relative;z-index:10;
+  }
+  #tripMap{width:100%;height:100%;background:#0f172a}
+
+  /* Modernized Dynamic Visual Timeline Portfolio */
+  .itinerary-box{
+    background:var(--glass-bg);border:1px solid var(--glass-border);
+    border-radius:18px;padding:24px;box-shadow:var(--shadow);
+  }
+  .itinerary-box h3{
+    font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:18px;
+    border-bottom:1px solid var(--glass-border);padding-bottom:10px;
+  }
+  .timeline{
+    display:flex;flex-direction:column;position:relative;padding-left:24px;
+  }
+  .timeline::before{
+    content:"";position:absolute;left:5px;top:8px;bottom:8px;width:2px;
+    background:linear-gradient(180deg, var(--accent) 0%, var(--accent-3) 50%, var(--accent-2) 100%);
+    opacity:0.3;
+  }
+  .timeline-day{
+    position:relative;padding-bottom:24px;
+  }
+  .timeline-day:last-child{padding-bottom:0}
+  .timeline-day::after{
+    content:"";position:absolute;left:-24px;top:5px;width:12px;height:12px;
+    border-radius:50%;background:var(--bg-0);border:2px solid var(--accent);
+    box-shadow:0 0 0 3px rgba(167,139,250,0.2);z-index:2;
+  }
+  .timeline-day.today::after{
+    border-color:var(--accent-3);box-shadow:0 0 8px var(--accent-3);
+  }
+  .day-header{
+    display:flex;align-items:baseline;gap:10px;margin-bottom:8px;
+  }
+  .day-header .title-day{
+    font-family:'DM Serif Display',serif;font-size:18px;color:#fff;
+  }
+  .day-header .date-day{
+    font-family:'Geist Mono',monospace;font-size:11px;color:var(--muted);
+  }
+  .day-events{
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .event{
+    display:flex;align-items:start;gap:12px;
+    padding:8px;border-radius:8px;transition:background 0.15s;
+    margin-left:-8px;padding-left:8px;padding-right:8px;
+    position:relative;
+  }
+  .event:hover{background:rgba(255,255,255,0.02)}
+  .event .time{
+    font-family:'Geist Mono',monospace;
+    font-size:11px;color:var(--muted);
+    min-width:90px;padding-top:2px;letter-spacing:0.05em;
+    cursor:pointer;
+    border-radius:5px;
+    transition:background 0.15s;
+  }
+  .event .time:hover{background:rgba(255,255,255,0.05);color:var(--accent)}
+  .event .content{flex:1}
+  .event .icon{font-size:14px;margin-right:6px}
+  .event .ttl{
+    color:var(--paper);font-size:14px;font-weight:500;
+    margin-bottom:2px;cursor:pointer;
+    border-radius:5px;padding:1px 4px;margin-left:-4px;
+    transition:background 0.15s;
+  }
+  .event .ttl:hover{background:rgba(255,255,255,0.05)}
+  .event .desc{
+    color:var(--muted);font-size:12px;line-height:1.4;
+  }
+  .event .desc b{color:var(--paper-2)}
+  .leg-flight{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;
+    background:rgba(34,211,238,0.08);
+    border:1px dashed rgba(34,211,238,0.3);
+    border-radius:10px;
+    font-family:'Geist Mono',monospace;
+    font-size:11px;color:var(--accent-2);letter-spacing:0.05em;
+  }
+  .leg-drive{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;
+    background:rgba(167,139,250,0.06);
+    border:1px solid rgba(167,139,250,0.15);
+    border-radius:10px;
+    font-family:'Geist Mono',monospace;
+    font-size:11px;color:#c4b5fd;letter-spacing:0.04em;
+  }
+
+  /* Map overlay legend */
+  .map-legend{
+    position:absolute;bottom:12px;left:12px;z-index:1000;
+    background:rgba(15,23,42,0.9);padding:10px 14px;
+    display:flex;flex-direction:column;gap:6px;
+    border:1px solid var(--glass-border);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-radius:14px;
+    font-family:'Geist Mono',monospace;
+    font-size:10px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--muted);
+  }
+  .legend-item{display:flex;align-items:center;gap:8px}
+  .legend-dot{
+    width:14px;height:14px;border-radius:50%;
+    border:1.5px solid rgba(15,23,42,0.9);
+    box-shadow:0 0 0 1px rgba(255,255,255,0.1);
+  }
+
+  /* ============ MODALS ============ */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(2,6,23,0.7);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    z-index:2000;display:none;align-items:center;justify-content:center;
+    padding:20px;
+  }
+  .modal-backdrop.open{display:flex}
+  .modal{
+    background:#0f172a;
+    border:1px solid var(--glass-border-2);
+    border-radius:24px;width:100%;max-width:540px;
+    max-height:90vh;overflow-y:auto;
+    box-shadow:0 20px 50px rgba(0,0,0,0.6);
+    display:flex;flex-direction:column;
+    position:relative;animation:modalEnter 0.22s ease-out;
+  }
+  .modal.sz-md{max-width:520px}
+  .modal.sz-lg{max-width:760px}
+  @keyframes modalEnter{from{transform:translateY(15px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+  .modal-head{
+    padding:24px 28px 18px;border-bottom:1px solid var(--glass-border);
+    display:flex;justify-content:space-between;align-items:start;
+  }
+  .modal-head h2{
+    font-family:'DM Serif Display',serif;font-size:26px;font-weight:400;
+  }
+  .modal-head h2 .sub{
+    display:block;font-family:'Geist Mono',monospace;font-size:11px;
+    color:var(--muted-2);letter-spacing:0.05em;text-transform:uppercase;
+    margin-top:4px;font-weight:500;
+  }
+  .close-btn{
+    background:rgba(255,255,255,0.05);border:1px solid var(--glass-border);
+    color:var(--muted);width:28px;height:28px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:all 0.15s;font-size:14px;
+  }
+  .close-btn:hover{background:rgba(255,255,255,0.1);color:#fff}
+
+  .modal-body{padding:28px;overflow-y:auto}
+  .modal-foot{
+    padding:18px 28px 24px;border-top:1px solid var(--glass-border);
+    display:flex;justify-content:flex-end;gap:10px;
+  }
+
+  /* view detail modal structural pieces */
+  .detail-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:24px;
+  }
+  .detail-label{
+    font-family:'Geist Mono',monospace;font-size:10px;
+    letter-spacing:0.1em;text-transform:uppercase;color:var(--muted-2);
+    margin-bottom:4px;font-weight:600;
+  }
+  .detail-val{font-size:15px;color:var(--paper);font-weight:500}
+  .detail-val b{color:var(--accent-2)}
+  .detail-grid .full-col{grid-column:1/3}
+
+  /* input / edit mode standard grids */
+  .edit-form-grid{
+    display:grid;grid-template-columns:1fr 1fr;gap:16px;
+  }
+  .edit-form-grid .full{grid-column:1/3}
+  .edit-form-grid label{
+    display:block;font-family:'Geist Mono',monospace;font-size:10px;
+    letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);
+    margin-bottom:6px;font-weight:500;
+  }
+  .edit-form-grid input, .edit-form-grid select, .edit-form-grid textarea{
+    width:100%;font-family:'Space Grotesk',sans-serif;font-size:13px;
+    padding:10px 12px;background:rgba(255,255,255,0.04);
+    border:1px solid var(--glass-border);color:var(--paper);
+    border-radius:10px;transition:all 0.15s;
+  }
+  .edit-form-grid input:focus, .edit-form-grid select:focus, .edit-form-grid textarea:focus{
+    outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(167,139,250,0.2);
+  }
+  .edit-form-grid .help{
+    font-family:'Geist Mono',monospace;font-size:9px;color:var(--muted-2);
+    margin-top:4px;letter-spacing:0.02em;
+  }
+  .school-picker-box{
+    border:1px solid var(--glass-border);background:rgba(0,0,0,0.15);
+    border-radius:12px;height:160px;overflow-y:auto;padding:8px;
+    display:flex;flex-direction:column;gap:4px;
+  }
+  .school-opt{
+    display:flex;align-items:center;gap:8px;padding:6px 8px;
+    font-size:12px;border-radius:6px;cursor:pointer;color:var(--paper-2);
+  }
+  .school-opt:hover{background:rgba(255,255,255,0.04);color:#fff}
+  .school-opt.selected{background:rgba(167,139,250,0.12);color:var(--accent);font-weight:500}
+  .school-opt input{width:auto;cursor:pointer;accent-color:var(--accent)}
+
+  .edit-actions button{
+    font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.02em;
+    padding:10px 18px;cursor:pointer;font-weight:500;
+    border-radius:10px;transition:all 0.15s;border:none;
+  }
+  .edit-actions .save{
+    background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;
+    box-shadow:0 4px 12px rgba(124,58,237,0.3);
+  }
+  .edit-actions .save:hover{transform:translateY(-1px)}
+  .edit-actions .cancel{
+    background:rgba(255,255,255,0.05);color:var(--paper);
+    border:1px solid var(--glass-border);
+  }
+  .edit-actions .cancel:hover{background:rgba(255,255,255,0.1)}
+
+  .modal.editing .view-mode{display:none}
+  .modal:not(.editing) .edit-mode{display:none}
+
+  /* ============ EXPORT BAR ============ */
+  .export-bar{display:flex;gap:8px;align-items:center}
+  .export-btn{
+    font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.02em;
+    padding:8px 14px;background:rgba(255,255,255,0.05);color:var(--paper);
+    border:1px solid var(--glass-border);cursor:pointer;font-weight:500;
+    border-radius:10px;transition:all 0.15s;
+  }
+  .export-btn:hover{background:rgba(255,255,255,0.1);border-color:var(--glass-border-2)}
+
+  /* Print Styles */
+  @media print{
+    body{background:#fff;color:#000}
+    body::before{display:none}
+    .masthead, .toolbar, .stats, .filter-bar, .tabs, .action-bar, .modal-backdrop, .map-container-box, .config-box, .stop-actions, .drag-handle, th:last-child, td:last-child{display:none !important}
+    .view{display:none !important;padding:0}
+    .view#view-trips{display:block !important}
+    #trips-list{display:none !important}
+    #tripDetail{display:block !important}
+    .trip-layout{display:block;margin:0}
+    .trip-sidebar{display:none !important}
+    .itinerary-box{border:none;background:transparent;box-shadow:none;padding:0}
+    .timeline::before{background:#ccc}
+    .timeline-day::after{border-color:#000;background:#fff}
+    .event:hover{background:transparent}
+    .leg-drive, .leg-flight{background:transparent;border:1px dashed #000;color:#000}
+  }
+</style>
+</head>
+<body>
+
+  <header class="masthead">
+    <div class="masthead-top">
+      <div>Strategic Matriculation Framework</div>
+      <div class="badge-live">Live Synchronization State Engine</div>
+    </div>
+    <h1 class="title">The College <span class="amp">&amp;</span> Atlas</h1>
+    <div class="subtitle">An advanced multi-dimensional platform mapping admissions vectors, predictive chances, and unified travel logistics.</div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab active" data-view="tracker">Applications Grid</button>
+      <button class="tab" data-view="kanban">Visual Board</button>
+      <button class="tab" data-view="trips">Itinerary Vectors</button>
+    </div>
+    <div class="action-bar">
+      <button class="action-btn primary" id="addBtn">⊕ Add Institution</button>
+      <button class="action-btn ghost" id="resetStorageBtn">Reset Workspace</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total Portfolio</div>
+      <div class="stat-value total" id="stTotal">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Considering</div>
+      <div class="stat-value considering" id="stConsidering">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Applying / Applied</div>
+      <div class="stat-value applying" id="stApplying">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Accepted</div>
+      <div class="stat-value accepted" id="stAccepted">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Waitlisted</div>
+      <div class="stat-value waitlist" id="stWaitlist">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Denied</div>
+      <div class="stat-value rejected" id="stRejected">0</div>
+    </div>
+  </div>
+
+  <div class="filter-bar" id="filterBarContainer">
+    <label><span style="font-size:12px;margin-right:2px">🔍</span> Filter Workspace</label>
+    <input type="text" id="search" placeholder="School, city, state…" />
+
+    <div class="ms" data-filter="category">
+      <button class="ms-btn"><span class="ms-lbl">Category:</span> <span class="ms-val">All</span> ▾</button>
+      <div class="ms-menu">
+        <div class="ms-opt" data-val="Reach"><input type="checkbox"> Reach</div>
+        <div class="ms-opt" data-val="Target"><input type="checkbox"> Target</div>
+        <div class="ms-opt" data-val="Safety"><input type="checkbox"> Safety</div>
+        <div class="ms-opt" data-val="Tests Required"><input type="checkbox"> Tests Required</div>
+      </div>
+    </div>
+
+    <div class="ms" data-filter="status">
+      <button class="ms-btn"><span class="ms-lbl">Status:</span> <span class="ms-val">All</span> ▾</button>
+      <div class="ms-menu">
+        <div class="ms-opt" data-val="not"><input type="checkbox"> Not Started</div>
+        <div class="ms-opt" data-val="considering"><input type="checkbox"> Considering</div>
+        <div class="ms-opt" data-val="applying"><input type="checkbox"> Applying</div>
+        <div class="ms-opt" data-val="applied"><input type="checkbox"> Applied</div>
+        <div class="ms-opt" data-val="accepted"><input type="checkbox"> Accepted</div>
+        <div class="ms-opt" data-val="waitlist"><input type="checkbox"> Waitlist</div>
+        <div class="ms-opt" data-val="rejected"><input type="checkbox"> Denied</div>
+        <div class="ms-opt" data-val="attending"><input type="checkbox"> Attending</div>
+      </div>
+    </div>
+
+    <div class="ms" data-filter="type">
+      <button class="ms-btn"><span class="ms-lbl">Control:</span> <span class="ms-val">All</span> ▾</button>
+      <div class="ms-menu">
+        <div class="ms-opt" data-val="Public"><input type="checkbox"> Public</div>
+        <div class="ms-opt" data-val="Private"><input type="checkbox"> Private</div>
+      </div>
+    </div>
+
+    <div class="ms" data-filter="size">
+      <button class="ms-btn"><span class="ms-lbl">Size:</span> <span class="ms-val">All</span> ▾</button>
+      <div class="ms-menu">
+        <div class="ms-opt" data-val="Small"><input type="checkbox"> Small (&lt;5k)</div>
+        <div class="ms-opt" data-val="Medium"><input type="checkbox"> Medium (5k-15k)</div>
+        <div class="ms-opt" data-val="Large"><input type="checkbox"> Large (&gt;15k)</div>
+      </div>
+    </div>
+
+    <div class="ms ms-wide" data-filter="state">
+      <button class="ms-btn"><span class="ms-lbl">State:</span> <span class="ms-val">All</span> ▾</button>
+      <div class="ms-menu" id="stateFilterMenu">
+        </div>
+    </div>
+
+    <button class="reset-btn" id="clearFiltersBtn">Reset Views</button>
+  </div>
+
+  <div class="view active" id="view-tracker">
+    <div class="table-wrap">
+      <table class="colleges" id="collegesTable">
+        <thead>
+          <tr>
+            <th data-sort="name" class="sorted">Institution <span class="sort-arrow">▲</span></th>
+            <th data-sort="location">Location <span class="sort-arrow"></span></th>
+            <th data-sort="category">Category <span class="sort-arrow"></span></th>
+            <th data-sort="chance" style="text-align:center">Predictive Chance <span class="sort-arrow"></span></th>
+            <th style="min-width:145px">Application Status</th>
+            <th style="width:25%">Strategic Context / Target Logs</th>
+            <th>Resources</th>
+            <th style="text-align:right">Vector Links</th>
+          </tr>
+        </thead>
+        <tbody id="trackerBody">
+          </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="view" id="view-kanban">
+    <div class="kanban" id="kanbanBoard">
+      </div>
+  </div>
+
+  <div class="view" id="view-trips">
+    <div id="trips-list">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="font-family:'DM Serif Display',serif;font-size:24px;font-weight:400">Configured Logistics Corridors</h2>
+        <button class="action-btn primary" id="newTripBtn">📂 Construct New Route</button>
+      </div>
+      <div class="trips-grid" id="tripsGridBody">
+        </div>
+    </div>
+
+    <div id="tripDetail" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--glass-border);padding-bottom:14px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:14px">
+          <button class="row-btn" id="tripBackBtn">← Dashboard</button>
+          <h2 class="title" id="tripTitleEl" style="font-size:clamp(28px, 4vw, 42px)">Trip Exploration Mode</h2>
+        </div>
+        <div class="export-bar">
+          <button class="export-btn" id="printBtn">🖨️ Produce Hardcopy</button>
+          <button class="export-btn del-btn" id="deleteTripBtn" style="color:var(--rejected)">❌ Terminate Route Map</button>
+        </div>
+      </div>
+
+      <div class="trip-layout">
+        <div class="trip-sidebar">
+          <div class="stops-box">
+            <div class="stops-head">
+              <span class="ttl">Sequential Stop Grid</span>
+              <span class="count" id="stopCountEl">0 Schools</span>
+            </div>
+            <div class="stops-list" id="stopCardDropzoneContainer">
+              </div>
+          </div>
+
+          <div class="config-box">
+            <span class="title-sm">Operational Variables</span>
+            <div class="config-field">
+              <div class="lbl"><span class="icon">🛫</span> Departure Hub</div>
+              <div class="row">
+                <div><span class="val" id="cfgDepartName">San Jose</span><span class="code" id="cfgDepartCode">SJC</span></div>
+                <button class="change" data-edit="depart">Change</button>
+              </div>
+            </div>
+            <div class="config-field">
+              <div class="lbl"><span class="icon">📅</span> Start date</div>
+              <div class="row">
+                <div><span class="val" id="cfgStartDate">Mar 15, 2026</span></div>
+                <button class="change" data-edit="dates">Change</button>
+              </div>
+            </div>
+            <div class="config-field">
+              <div class="lbl"><span class="icon">🛬</span> Fly into</div>
+              <div class="row">
+                <div><span class="val" id="cfgArriveName">Chicago O'Hare</span><span class="code" id="cfgArriveCode">ORD</span></div>
+                <button class="change" data-edit="arrive">Change</button>
+              </div>
+            </div>
+            <div class="config-field">
+              <div class="lbl"><span class="icon">🛫</span> Return Hub</div>
+              <div class="row">
+                <div><span class="val" id="cfgReturnName">Chicago O'Hare</span><span class="code" id="cfgReturnCode">ORD</span></div>
+                <button class="change" data-edit="return">Change</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="trip-main">
+          <div class="map-container-box">
+            <div id="tripMap"></div>
+            <div class="map-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:var(--reach)"></div> Reach Vector</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--target)"></div> Target Vector</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--safety)"></div> Safety Baseline</div>
+              <div class="legend-item"><div class="legend-dot" style="background:var(--accent-2)"></div> Aviation Pivot Node</div>
+            </div>
+          </div>
+
+          <div class="itinerary-box">
+            <h3>Unified Multi-Day Travel Timeline Portfolio</h3>
+            <div class="timeline" id="itinBody">
+              </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal sz-md" id="modalInner">
+      <div class="modal-head">
+        <h2 id="mName">Institution Configuration Node <span class="sub" id="mLoc">Sub-vector profile metadata log</span></h2>
+        <button class="close-btn" id="modalClose">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="view-mode">
+          <div class="detail-grid">
+            <div>
+              <div class="detail-label">Control Dimension</div>
+              <div class="detail-val" id="mType">-</div>
+            </div>
+            <div>
+              <div class="detail-label">Undergraduate Cohort Density</div>
+              <div class="detail-val" id="mSize">-</div>
+            </div>
+            <div>
+              <div class="detail-label">Admissions Stratum</div>
+              <div class="detail-val" id="mCategory">-</div>
+            </div>
+            <div>
+              <div class="detail-label">Predictive Acceptance Yield</div>
+              <div class="detail-val" id="mChance">-</div>
+            </div>
+            <div class="full-col">
+              <div class="detail-label">Institutional Status Designation</div>
+              <div class="detail-val" id="mReputation">-</div>
+            </div>
+            <div class="full-col" style="border-top:1px solid var(--rule-2);padding-top:14px;margin-top:6px">
+              <div class="detail-label">Comprehensive Strategy Log Notes</div>
+              <div id="mNotesDisplay" style="font-size:13px;line-height:1.5;color:var(--paper-2);font-style:italic">No tactical notes declared inside workspace matrix logs.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="edit-mode">
+          <div class="edit-form-grid">
+            <div class="full">
+              <label>Institution Identity Name</label>
+              <input type="text" id="eName" placeholder="e.g. Harvard University" />
+            </div>
+            <div>
+              <label>Municipal City Hub</label>
+              <input type="text" id="eCity" placeholder="e.g. Cambridge" />
+            </div>
+            <div>
+              <label>State Code</label>
+              <input type="text" id="eState" maxlength="2" placeholder="e.g. MA" />
+            </div>
+            <div>
+              <label>Admissions Category Vector</label>
+              <select id="eCategory">
+                <option value="Reach">Reach Strata</option>
+                <option value="Target">Target Center</option>
+                <option value="Safety">Safety Anchor</option>
+                <option value="Tests Required">Tests Required Spec</option>
+              </select>
+            </div>
+            <div>
+              <label>Yield Probability Yield %</label>
+              <input type="number" id="eChance" min="0" max="100" placeholder="50" />
+              <div class="help">Your estimated % chance of admission</div>
+            </div>
+            <div>
+              <label>Type</label>
+              <select id="eType">
+                <option value="Public">Public</option>
+                <option value="Private">Private</option>
+              </select>
+            </div>
+            <div>
+              <label>Undergrad Size</label>
+              <input type="number" id="eSize" min="0" placeholder="e.g. 12000" />
+              <div class="help">Approx. enrollment</div>
+            </div>
+            <div class="full">
+              <label>Reputation / Tier</label>
+              <input type="text" id="eReputation" placeholder="e.g. Strong Research, Elite Liberal Arts, etc." />
+            </div>
+            <div>
+              <label>Latitude</label>
+              <input type="number" id="eLat" step="0.0001" placeholder="42.3505" />
+              <div class="help">For map (optional)</div>
+            </div>
+            <div>
+              <label>Longitude</label>
+              <input type="number" id="eLng" step="0.0001" placeholder="-71.1054" />
+              <div class="help">For map (optional)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <div class="view-mode" style="display:flex;gap:10px;width:100%">
+          <button class="row-btn edit-btn" id="editFromViewBtn" style="margin-right:auto">✏️ Mutate Attributes</button>
+          <button class="row-btn del-btn" id="deleteFromViewBtn">❌ Delete School</button>
+          <button class="action-btn ghost" id="modalCloseDetailBtn">Dismiss Look</button>
+        </div>
+        <div class="edit-mode edit-actions" style="display:flex;gap:10px">
+          <button class="cancel" id="editCancelBtn">Abort Changes</button>
+          <button class="save" id="editSaveBtn">Commit Matrix Vector</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="optionsModal">
+    <div class="modal sz-md">
+      <div class="modal-head">
+        <h2 id="optModalTitle">Selection Array Pivot Grid</h2>
+        <button class="close-btn" id="optModalClose">×</button>
+      </div>
+      <div class="modal-body" id="optModalBody" style="display:flex;flex-direction:column;gap:10px;max-height:380px;overflow-y:auto">
+        </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="newTripModal">
+    <div class="modal sz-lg">
+      <div class="modal-head">
+        <h2>Construct Logistical Exploration Vector</h2>
+        <button class="close-btn" id="newTripModalClose">×</button>
+      </div>
+      <div class="modal-body edit-form-grid">
+        <div class="full">
+          <label>Route Itinerary Label Tag Name</label>
+          <input type="text" id="newTripName" placeholder="e.g. Midwest Spring Tour" />
+        </div>
+        <div>
+          <label>Origin Terminal Gateway Hub (CA Baseline)</label>
+          <select id="newTripFrom">
+            <option value="SJC">San Jose International (SJC)</option>
+            <option value="SFO">San Francisco International (SFO)</option>
+            <option value="LAX">Los Angeles Hub Airport (LAX)</option>
+            <option value="SAN">San Diego Terminal Gateway (SAN)</option>
+            <option value="SMF">Sacramento Air Hub Field (SMF)</option>
+          </select>
+        </div>
+        <div>
+          <label>Target Timeline Launch Date</label>
+          <input type="text" id="newTripStartDate" placeholder="e.g. Mar 15, 2026" />
+        </div>
+        <div>
+          <label>Number of days</label>
+          <input type="number" id="newTripDays" min="1" max="30" value="5" />
+          <div class="help">Total trip length including travel</div>
+        </div>
+        <div>
+          <label>Trip type</label>
+          <select id="newTripType">
+            <option value="auto">Auto (smart pick)</option>
+            <option value="roundtrip">Round trip</option>
+            <option value="openjaw">Open-jaw (different return city)</option>
+          </select>
+        </div>
+        <div class="full" style="margin-top:8px">
+          <label>Select Workspace Nodes to Anchor on Route Map</label>
+          <div class="school-picker-box" id="schoolPicker">
+            </div>
+        </div>
+      </div>
+      <div class="modal-foot edit-actions">
+        <button class="cancel" id="newTripCancelBtn">Cancel Construction</button>
+        <button class="save" id="newTripSaveBtn">Compile Operational Route</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="addToTripModal">
+    <div class="modal sz-md">
+      <div class="modal-head">
+        <h2>Anchor Target to Logistics Matrix</h2>
+        <button class="close-btn" id="addToTripModalClose">×</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:14px;color:var(--paper-2)" id="addToTripSchoolPrompt">Select an active logistics corridor path matrix block to anchor this campus point:</div>
+        <div id="addToTripListGrid" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;margin-top:6px">
+          </div>
+        <div style="border-top:1px solid var(--rule-2);padding-top:14px;margin-top:8px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;color:var(--muted)">Or isolate a new space:</span>
+          <button class="row-btn edit-btn" id="addToNewTripBtn">📂 Initialize Brand New Route</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="textInputModal">
+    <div class="modal sz-md">
+      <div class="modal-head">
+        <h2 id="textInputTitle">Update Workspace Coordinate Input</h2>
+        <button class="close-btn" id="textInputClose">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="textInputField" style="width:100%;font-family:'Space Grotesk',sans-serif;padding:10px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);color:#fff;border-radius:10px" />
+      </div>
+      <div class="modal-foot edit-actions">
+        <button class="cancel" id="textInputCancel">Dismiss</button>
+        <button class="save" id="textInputSave">Store Modification</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  const COLLEGES = [
+    /* REACH STRATUM MATRIX */
+    {name:"University of Chicago", city:"Chicago", state:"IL", type:"Private", category:"Reach", chance:6, size:7500, sizeBand:"Medium", reputation:"Elite Research", lat:41.7886, lng:-87.5987},
+    {name:"Northwestern University", city:"Evanston", state:"IL", type:"Private", category:"Reach", chance:7, size:8500, sizeBand:"Medium", reputation:"Elite Research", lat:42.0565, lng:-87.6753},
+    {name:"University of Notre Dame", city:"Notre Dame", state:"IN", type:"Private", category:"Reach", chance:12, size:8900, sizeBand:"Medium", reputation:"Elite Research", lat:41.7036, lng:-86.2390},
+    {name:"Washington University in St. Louis", city:"St. Louis", state:"MO", type:"Private", category:"Reach", chance:11, size:7700, sizeBand:"Medium", reputation:"Elite Research", lat:38.6488, lng:-90.3068},
+    {name:"Stanford University", city:"Stanford", state:"CA", type:"Private", category:"Reach", chance:4, size:7800, sizeBand:"Medium", reputation:"Elite Research", lat:37.4275, lng:-122.1697},
+    {name:"California Institute of Technology", city:"Pasadena", state:"CA", type:"Private", category:"Reach", chance:3, size:980, sizeBand:"Small", reputation:"Elite STEM Tech", lat:34.1377, lng:-118.1253},
+    {name:"University of California, Berkeley", city:"Berkeley", state:"CA", type:"Public", category:"Reach", chance:11, size:32000, sizeBand:"Large", reputation:"Flagship Public Ivy", lat:37.8719, lng:-122.2585},
+    {name:"University of California, Los Angeles", city:"Los Angeles", state:"CA", type:"Public", category:"Reach", chance:9, size:31500, sizeBand:"Large", reputation:"Flagship Public Ivy", lat:34.0689, lng:-118.4452},
+    {name:"University of Southern California", city:"Los Angeles", state:"CA", type:"Private", category:"Reach", chance:12, size:21000, sizeBand:"Large", reputation:"Elite Private", lat:34.0224, lng:-118.2851},
+    {name:"Pomona College", city:"Claremont", state:"CA", type:"Private", category:"Reach", chance:7, size:1700, sizeBand:"Small", reputation:"Elite Liberal Arts", lat:34.0984, lng:-117.7126},
+    {name:"Claremont McKenna College", city:"Claremont", state:"CA", type:"Private", category:"Reach", chance:10, size:1400, sizeBand:"Small", reputation:"Elite Economics/Gov", lat:34.1017, lng:-117.7076},
+    {name:"Harvey Mudd College", city:"Claremont", state:"CA", type:"Private", category:"Reach", chance:13, size:900, sizeBand:"Small", reputation:"Elite STEM Arts", lat:34.1061, lng:-117.7110},
+
+    /* TARGET STRATUM CENTER MATRIX */
+    {name:"University of Illinois Urbana-Champaign", city:"Champaign", state:"IL", type:"Public", category:"Target", chance:45, size:34000, sizeBand:"Large", reputation:"Public Ivy · Elite STEM", lat:40.1020, lng:-88.2272},
+    {name:"University of Wisconsin–Madison", city:"Madison", state:"WI", type:"Public", category:"Target", chance:49, size:33000, sizeBand:"Large", reputation:"Public Ivy", lat:43.0766, lng:-89.4125},
+    {name:"Purdue University", city:"West Lafayette", state:"IN", type:"Public", category:"Target", chance:52, size:37000, sizeBand:"Large", reputation:"Strong Engineering", lat:40.4237, lng:-86.9212},
+    {name:"Indiana University Bloomington", city:"Bloomington", state:"IN", type:"Public", category:"Target", chance:78, size:35000, sizeBand:"Large", reputation:"Elite Business Hub", lat:39.1656, lng:-86.5264},
+    {name:"Marquette University", city:"Milwaukee", state:"WI", type:"Private", category:"Target", chance:82, size:7600, sizeBand:"Medium", reputation:"Solid Jesuit Univ", lat:43.0387, lng:-87.9288},
+    {name:"Loyola University Chicago", city:"Chicago", state:"IL", type:"Private", category:"Target", chance:79, size:11500, sizeBand:"Medium", reputation:"Solid Jesuit Univ", lat:41.9997, lng:-87.6580},
+    {name:"University of California, San Diego", city:"La Jolla", state:"CA", type:"Public", category:"Target", chance:24, size:33000, sizeBand:"Large", reputation:"Public Ivy · Research", lat:32.8801, lng:-117.2340},
+    {name:"University of California, Santa Barbara", city:"Santa Barbara", state:"CA", type:"Public", category:"Target", chance:26, size:23000, sizeBand:"Large", reputation:"Public Ivy · Coastal", lat:34.4140, lng:-119.8489},
+    {name:"University of California, Irvine", city:"Irvine", state:"CA", type:"Public", category:"Target", chance:21, size:29000, sizeBand:"Large", reputation:"Public Ivy", lat:33.6405, lng:-117.8443},
+    {name:"University of California, Davis", city:"Davis", state:"CA", type:"Public", category:"Target", chance:37, size:31000, sizeBand:"Large", reputation:"Public Ivy · Ag/Bio", lat:38.5382, lng:-121.7617},
+    {name:"Santa Clara University", city:"Santa Clara", state:"CA", type:"Private", category:"Target", chance:52, size:6100, sizeBand:"Medium", reputation:"Elite Jesuit · Silicon Valley", lat:37.3496, lng:-121.9390},
+    {name:"Loyola Marymount University", city:"Los Angeles", state:"CA", type:"Private", category:"Target", chance:48, size:7100, sizeBand:"Medium", reputation:"Premium Jesuit Media", lat:33.9702, lng:-118.4182},
+    {name:"Pepperdine University", city:"Malibu", state:"CA", type:"Private", category:"Target", chance:50, size:3700, sizeBand:"Small", reputation:"Coastal Private", lat:34.0416, lng:-118.7095},
+    {name:"University of San Diego", city:"San Diego", state:"CA", type:"Private", category:"Target", chance:54, size:5500, sizeBand:"Medium", reputation:"Beautiful Private", lat:32.7718, lng:-117.1911},
+
+    /* SAFETY STRATUM ANCHOR MATRIX */
+    {name:"University of Illinois Chicago", city:"Chicago", state:"IL", type:"Public", category:"Safety", chance:88, size:22000, sizeBand:"Large", reputation:"Urban Research", lat:41.8715, lng:-87.6489},
+    {name:"Illinois State University", city:"Normal", state:"IL", type:"Public", category:"Safety", chance:92, size:18000, sizeBand:"Large", reputation:"Solid Regional", lat:40.5106, lng:-88.9924},
+    {name:"Bradley University", city:"Peoria", state:"IL", type:"Private", category:"Safety", chance:90, size:4400, sizeBand:"Small", reputation:"Strong Engineering/Business", lat:40.6975, lng:-89.6158},
+    {name:"DePaul University", city:"Chicago", state:"IL", type:"Private", category:"Safety", chance:72, size:14000, sizeBand:"Medium", reputation:"Urban Private", lat:41.9238, lng:-87.6534},
+    {name:"Valparaiso University", city:"Valparaiso", state:"IN", type:"Private", category:"Safety", chance:94, size:2700, sizeBand:"Small", reputation:"Solid Regional Private", lat:41.4633, lng:-87.0434},
+    {name:"Butler University", city:"Indianapolis", state:"IN", type:"Private", category:"Safety", chance:81, size:4500, sizeBand:"Small", reputation:"Premium Private Regional", lat:39.8438, lng:-86.1717},
+    {name:"University of Wisconsin–Milwaukee", city:"Milwaukee", state:"WI", type:"Public", category:"Safety", chance:95, size:19000, sizeBand:"Large", reputation:"Urban Public", lat:43.0747, lng:-87.8812},
+    {name:"Lawrence University", city:"Appleton", state:"WI", type:"Private", category:"Safety", chance:75, size:1500, sizeBand:"Small", reputation:"Strong Liberal Arts / Music", lat:44.2601, lng:-88.3976},
+    {name:"San Jose State University", city:"San Jose", state:"CA", type:"Public", category:"Safety", chance:75, size:28000, sizeBand:"Large", reputation:"Silicon Valley Feeder", lat:37.3352, lng:-121.8811},
+    {name:"San Diego State University", city:"San Diego", state:"CA", type:"Public", category:"Safety", chance:39, size:31000, sizeBand:"Large", reputation:"Highly Selective Public", lat:32.7760, lng:-117.0712},
+    {name:"California State University, Long Beach", city:"Long Beach", state:"CA", type:"Public", category:"Safety", chance:42, size:33000, sizeBand:"Large", reputation:"Selective Public CSULB", lat:33.7838, lng:-118.1141},
+    {name:"California Polytechnic State University", city:"San Luis Obispo", state:"CA", type:"Public", category:"Target", chance:30, size:21000, sizeBand:"Large", reputation:"Elite Poly STEM", lat:35.3050, lng:-120.6625},
+    {name:"University of San Francisco", city:"San Francisco", state:"CA", type:"Private", category:"Safety", chance:71, size:5800, sizeBand:"Medium", reputation:"Urban Jesuit", lat:37.7766, lng:-122.4508},
+    {name:"University of the Pacific", city:"Stockton", state:"CA", type:"Private", category:"Safety", chance:93, size:3600, sizeBand:"Small", reputation:"Solid Private Acceleration", lat:37.9791, lng:-121.3113}
+  ];
+
+  /* COMPREHENSIVE FLIGHT REGIONAL PIVOTS MATRIX */
+  const AIRPORTS = {
+    'CA': [
+      {code:'SJC', name:"San Jose Mineta", lat:37.3639, lng:-121.9289, note:"Silicon Valley Center"},
+      {code:'SFO', name:"San Francisco Intl", lat:37.6213, lng:-122.3790, note:"Global gateway hub"},
+      {code:'LAX', name:"Los Angeles Intl", lat:33.9416, lng:-118.4085, note:"Southern CA pivot gateway"},
+      {code:'SAN', name:"San Diego Lindbergh", lat:32.7336, lng:-117.1897, note:"Coastal South hub"},
+      {code:'SMF', name:"Sacramento Intl", lat:38.6954, lng:-121.5908, note:"Northern State Capitol"}
+    ],
+    'IL': [
+      {code:'ORD', name:"Chicago O'Hare", lat:41.9742, lng:-87.9073, note:"Main global hub"},
+      {code:'MDW', name:"Chicago Midway", lat:41.7868, lng:-87.7522, note:"Regional core connector"},
+      {code:'CMI', name:"Champaign Willard", lat:40.0392, lng:-88.2781, note:"Direct connection on UIUC"}
+    ],
+    'WI': [
+      {code:'MSN', name:'Dane County Madison', lat:43.1399, lng:-89.3375, note:'Regional terminal connector'},
+      {code:'MKE', name:'Milwaukee Mitchell', lat:42.9472, lng:-87.8966, note:'Primary heavy transit node'}
+    ],
+    'IN': [
+      {code:'IND', name:'Indianapolis Intl', lat:39.7173, lng:-86.2944, note:'Central crossway hub'},
+      {code:'SBN', name:'South Bend International', lat:41.7086, lng:-86.3185, note:'Anchored beside Notre Dame'}
+    ],
+    'MO': [
+      {code:'STL', name:'St. Louis Lambert', lat:38.7477, lng:-90.3598, note:'Gateway to WashU'}
+    ]
+  };
+
+  /* GLOBAL SYSTEM STATE PERSISTENCE KEYS */
+  const STORE_KEY_STATUS = 'collegeTracker:status';
+  const STORE_KEY_NOTES = 'collegeTracker:notes';
+  const STORE_KEY_OVERRIDES = 'collegeTracker:overrides'; 
+  const STORE_KEY_CUSTOM = 'collegeTracker:custom'; 
+  const STORE_KEY_TRIPS = 'collegeTracker:trips';
+
+  let statusMap = {};
+  let notesMap = {};
+  let overrides = {}; 
+  let customAdds = []; 
+  let trips = [];
+
+  let colleges = [];
+  let activeTrip = null;
+  let currentEditName = null;
+  let addingToTripSchoolName = null;
+
+  /* SORT STATE ENGINES */
+  let currentSortField = 'name';
+  let currentSortAsc = true;
+
+  /* FILTER STATE ENGINES */
+  const msState = {
+    category: new Set(),
+    status: new Set(),
+    type: new Set(),
+    state: new Set(),
+    size: new Set(),
+  };
+
+  /* SECURE XSS MITIGATION ENTITY ESCAPER */
+  function escapeHTML(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, function(match) {
+      const escapeMap = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#x27;'
+      };
+      return escapeMap[match];
+    });
+  }
+
+  /* LOCAL STORAGE RESTORATION ROUTINES */
+  function loadStorage(){
+    try{ statusMap = JSON.parse(localStorage.getItem(STORE_KEY_STATUS)) || {}; }catch(e){ statusMap={}; }
+    try{ notesMap = JSON.parse(localStorage.getItem(STORE_KEY_NOTES)) || {}; }catch(e){ notesMap={}; }
+    try{ overrides = JSON.parse(localStorage.getItem(STORE_KEY_OVERRIDES)) || {}; }catch(e){ overrides={}; }
+    try{ customAdds = JSON.parse(localStorage.getItem(STORE_KEY_CUSTOM)) || []; }catch(e){ customAdds=[]; }
+    try{ trips = JSON.parse(localStorage.getItem(STORE_KEY_TRIPS)) || []; }catch(e){ trips=[]; }
+    rebuildColleges();
+  }
+
+  function rebuildColleges(){
+    colleges = COLLEGES.map(c=>{
+      const ov = overrides[c.name];
+      return ov ? {...c, ...ov, _origName: c.name} : {...c, _origName: c.name};
+    });
+    customAdds.forEach(c=>{
+      colleges.push({...c, _origName: null});
+    });
+  }
+
+  function persistStatus(){ localStorage.setItem(STORE_KEY_STATUS, JSON.stringify(statusMap)); updateStats(); }
+  function persistNotes(){ localStorage.setItem(STORE_KEY_NOTES, JSON.stringify(notesMap)); }
+  function persistOverrides(){ localStorage.setItem(STORE_KEY_OVERRIDES, JSON.stringify(overrides)); rebuildColleges(); }
+  function persistCustom(){ localStorage.setItem(STORE_KEY_CUSTOM, JSON.stringify(customAdds)); rebuildColleges(); }
+  function persistTrips(){ localStorage.setItem(STORE_KEY_TRIPS, JSON.stringify(trips)); }
+
+  /* COMPUTE GEODESIC SPATIAL DISTANCE */
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 3958.8; // Earth miles
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  /* RESOLVE CORRIDOR DEVIATION AIRPORTS */
+  function lookupAirportByCode(code){
+    if(!code) return null;
+    const safeCode = String(code).toUpperCase().trim();
+    for(let st in AIRPORTS){
+      const found = AIRPORTS[st].find(a=>a.code === safeCode);
+      if(found) return found;
+    }
+    return null;
+  }
+
+  /* RE-DYNAMIC POPULATION OF MULTI-SELECT FILTER ARRAYS */
+  function refreshStateMenu(){
+    const menu = document.getElementById('stateFilterMenu');
+    if(!menu) return;
+    const allStates = [...new Set(colleges.map(c=>c.state))].sort();
+    menu.innerHTML = '';
+    allStates.forEach(st=>{
+      const safeSt = escapeHTML(st);
+      const div = document.createElement('div');
+      div.className = 'ms-opt';
+      div.dataset.val = safeSt;
+      div.innerHTML = `<input type="checkbox"> ${safeSt}`;
+      menu.appendChild(div);
+    });
+  }
+
+  /* MATRIX VIEWS FILTERS EXTRACTION COMPILER */
+  function getFilters(){
+    return {
+      q: document.getElementById('search').value.trim().toLowerCase(),
+      cat: msState.category,
+      stat: msState.status,
+      type: msState.type,
+      state: msState.state,
+      size: msState.size,
+    };
+  }
+
+  function applyFilters(list){
+    const f = getFilters();
+    return list.filter(c=>{
+      if(f.q){
+        const hay = (c.name+' '+c.city+' '+c.state+' '+(c.reputation||'')).toLowerCase();
+        if(!hay.includes(f.q)) return false;
+      }
+      if(f.cat.size && !f.cat.has(c.category)) return false;
+      if(f.type.size && !f.type.has(c.type)) return false;
+      if(f.state.size && !f.state.has(c.state)) return false;
+      if(f.size.size && !f.size.has(c.sizeBand)) return false;
+      if(f.stat.size){
+        const st = statusMap[c.name] || 'not';
+        if(!f.stat.has(st)) return false;
+      }
+      return true;
+    });
+  }
+
+  /* METRICS VALUE UPDATE AGGREGATOR */
+  function updateStats(){
+    const counts = { total: colleges.length, considering:0, applying:0, accepted:0, rejected:0, waitlist:0 };
+    colleges.forEach(c=>{
+      const st = statusMap[c.name] || 'not';
+      if(st==='considering' || st==='not') counts.considering++;
+      else if(st==='applying' || st==='applied') counts.applying++;
+      else if(st==='accepted' || st==='attending') counts.accepted++;
+      else if(st==='rejected') counts.rejected++;
+      else if(st==='waitlist') counts.waitlist++;
+    });
+    document.getElementById('stTotal').textContent = counts.total;
+    document.getElementById('stConsidering').textContent = counts.considering;
+    document.getElementById('stApplying').textContent = counts.applying;
+    document.getElementById('stAccepted').textContent = counts.accepted;
+    document.getElementById('stRejected').textContent = counts.rejected;
+    document.getElementById('stWaitlist').textContent = counts.waitlist;
+  }
+
+  /* DRAW/HYDRATE DYNAMIC KANBAN MATRIX GRID BOARD */
+  function renderKanban(){
+    const board = document.getElementById('kanbanBoard');
+    if(!board) return;
+    const cols = [
+      {key:'considering', title:'Considering Portfolio', match:s=>s==='considering' || s==='not'},
+      {key:'applying', title:'Applying Logs', match:s=>s==='applying' || s==='applied'},
+      {key:'decisions', title:'Decisions Yielded', match:s=>s==='accepted' || s==='waitlist' || s==='rejected'},
+      {key:'attending', title:'Attending Core Anchor', match:s=>s==='attending'}
+    ];
+    board.innerHTML = '';
+    
+    cols.forEach(col=>{
+      const filtered = colleges.filter(c=>col.match(statusMap[c.name] || 'not'));
+      const colDiv = document.createElement('div');
+      colDiv.className = 'kanban-col';
+      colDiv.innerHTML = `
+        <div class="kanban-head">
+          <span class="col-ttl">${escapeHTML(col.title)}</span>
+          <span class="col-count">${filtered.length}</span>
+        </div>
+        <div class="kanban-cards" data-col="${escapeHTML(col.key)}"></div>
+      `;
+      const cardsWrap = colDiv.querySelector('.kanban-cards');
+      
+      filtered.forEach(c=>{
+        const card = document.createElement('div');
+        card.className = 'kanban-card';
+        card.innerHTML = `
+          <div class="kb-title">${escapeHTML(c.name)}</div>
+          <div class="kb-loc">${escapeHTML(c.city)}, ${escapeHTML(c.state)}</div>
+          <div class="kb-meta">
+            <span class="badge ${escapeHTML(c.category.toLowerCase().replace(' ','-'))}">${escapeHTML(c.category)}</span>
+            <span class="ch">${Number(c.chance)}%</span>
+          </div>
+        `;
+        card.addEventListener('click', ()=> openDetail(c.name));
+        cardsWrap.appendChild(card);
+      });
+      board.appendChild(colDiv);
+    });
+  }
+
+  /* RENDER DETAILED GRID CONTROLLER TRACKER VIEW ROWS */
+  function renderTracker(){
+    const tbody = document.getElementById('trackerBody');
+    if(!tbody) return;
+    let list = [...colleges];
+    
+    list.sort((a,b)=>{
+      let va = a[currentSortField];
+      let vb = b[currentSortField];
+      if(currentSortField === 'location'){
+        va = `${a.state} ${a.city}`;
+        vb = `${b.state} ${b.city}`;
+      }
+      if(typeof va === 'string'){
+        return currentSortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      }
+      return currentSortAsc ? (va - vb) : (vb - va);
+    });
+
+    list = applyFilters(list);
+    tbody.innerHTML = '';
+    
+    if(list.length === 0){
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted);font-style:italic">No institutional data match existing configuration logs.</td></tr>`;
+      return;
+    }
+
+    list.forEach(c=>{
+      const curStatus = statusMap[c.name] || 'not';
+      const curNotes = notesMap[c.name] || '';
+      const catClass = c.category.toLowerCase().replace(' ','-');
+      const tr = document.createElement('tr');
+      
+      const safeName = escapeHTML(c.name);
+      const safeCity = escapeHTML(c.city);
+      const safeState = escapeHTML(c.state);
+      const safeType = escapeHTML(c.type);
+      const safeCategory = escapeHTML(c.category);
+      const safeReputation = escapeHTML(c.reputation || 'Standard Strata');
+      const safeSizeBand = escapeHTML(c.sizeBand);
+      const safeNotes = escapeHTML(curNotes);
+      const safeStatus = escapeHTML(curStatus);
+      const safeChance = Number(c.chance);
+
+      tr.innerHTML = `
+        <td>
+          <a class="school-name" data-name="${safeName}">${safeName}</a>
+          <div class="school-sub">${safeType} · ${Number(c.size).toLocaleString()} Undergrads (${safeSizeBand})</div>
+        </td>
+        <td>
+          <div style="color:var(--paper)">${safeCity}, ${safeState}</div>
+          <div style="font-family:'Geist Mono',monospace;font-size:10px;color:var(--muted-2);margin-top:2px">${safeReputation}</div>
+        </td>
+        <td><span class="badge ${escapeHTML(catClass)}">${safeCategory}</span></td>
+        <td style="text-align:center">
+          <div class="chance-num">${safeChance}%</div>
+          <div class="chance-bar"><div class="chance-bar-fill" style="width:${safeChance}%"></div></div>
+        </td>
+        <td>
+          <select class="status-select s-${safeStatus}" data-name="${safeName}">
+            <option value="not" ${curStatus==='not'?'selected':''}>Not Started</option>
+            <option value="considering" ${curStatus==='considering'?'selected':''}>Considering</option>
+            <option value="applying" ${curStatus==='applying'?'selected':''}>Applying</option>
+            <option value="applied" ${curStatus==='applied'?'selected':''}>Applied</option>
+            <option value="accepted" ${curStatus==='accepted'?'selected':''}>Accepted 🎉</option>
+            <option value="waitlist" ${curStatus==='waitlist'?'selected':''}>Waitlisted</option>
+            <option value="rejected" ${curStatus==='rejected'?'selected':''}>Denied</option>
+            <option value="attending" ${curStatus==='attending'?'selected':''}>Attending 🎓</option>
+          </select>
+        </td>
+        <td class="notes-cell">
+          <textarea class="notes-input" data-name="${safeName}" placeholder="Log strategic insights…">${safeNotes}</textarea>
+        </td>
+        <td>
+          <div class="link-row">
+            <a class="icon-link" href="https://www.google.com/search?q=${encodeURIComponent(c.name)}+campus+photos" target="_blank" rel="noopener noreferrer">📷 Photos</a>
+            <a class="icon-link" href="https://www.youtube.com/results?search_query=${encodeURIComponent(c.name)}+campus+tour" target="_blank" rel="noopener noreferrer">▶️ Tours</a>
+          </div>
+        </td>
+        <td style="text-align:right">
+          <div class="row-actions">
+            <button class="row-btn trip-btn" data-name="${safeName}">✈️ Add to Route</button>
+            <button class="row-btn edit-row-btn" data-name="${safeName}" style="font-size:11px">⚙️ Config</button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  /* REFRESH SELECTION VIEWS CONTEXT DRIVER */
+  function updateViewContext(){
+    const activeView = document.querySelector('.tab.active').dataset.view;
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById(`view-${activeView}`).classList.add('active');
+    
+    if(activeView === 'tracker') renderTracker();
+    else if(activeView === 'kanban') renderKanban();
+    else if(activeView === 'trips') {
+      if(activeTrip) renderTripDetail();
+      else renderTripsList();
+    }
+  }
+
+  /* ---------- APP PROFILES MODAL HANDLERS ---------- */
+  function openDetail(name){
+    const c = colleges.find(x=>x.name === name);
+    if(!c) return;
+    currentEditName = name;
+    
+    const safeName = escapeHTML(c.name);
+    const safeCity = escapeHTML(c.city);
+    const safeState = escapeHTML(c.state);
+    const safeType = escapeHTML(c.type);
+    const safeCategory = escapeHTML(c.category);
+    const safeReputation = escapeHTML(c.reputation || 'None Declared');
+    const safeSizeBand = escapeHTML(c.sizeBand);
+    const notesStr = notesMap[c.name] || '';
+    const safeNotes = escapeHTML(notesStr);
+
+    document.getElementById('mName').innerHTML = `${safeName} <span class="sub" id="mLoc">${safeCity}, ${safeState}</span>`;
+    document.getElementById('mType').textContent = safeType;
+    document.getElementById('mSize').textContent = `${Number(c.size).toLocaleString()} (${safeSizeBand})`;
+    document.getElementById('mCategory').textContent = safeCategory;
+    document.getElementById('mChance').textContent = `${Number(c.chance)}%`;
+    document.getElementById('mReputation').textContent = safeReputation;
+    
+    document.getElementById('mNotesDisplay').textContent = notesStr.trim() ? safeNotes : 'No tactical notes declared inside workspace matrix logs.';
+    document.getElementById('mNotesDisplay').dataset.name = safeName;
+    
+    const m = document.getElementById('modal');
+    m.classList.remove('editing');
+    m.classList.add('open');
+  }
+
+  function openEdit(name=null){
+    const m = document.getElementById('modal');
+    currentEditName = name;
+    
+    if(name === null){
+      document.getElementById('eName').value = '';
+      document.getElementById('eCity').value = '';
+      document.getElementById('eState').value = '';
+      document.getElementById('eCategory').value = 'Reach';
+      document.getElementById('eChance').value = '';
+      document.getElementById('eType').value = 'Private';
+      document.getElementById('eSize').value = '';
+      document.getElementById('eReputation').value = '';
+      document.getElementById('eLat').value = '';
+      document.getElementById('eLng').value = '';
+    } else {
+      const c = colleges.find(x=>x.name === name);
+      if(!c) return;
+      document.getElementById('eName').value = c.name;
+      document.getElementById('eCity').value = c.city;
+      document.getElementById('eState').value = c.state;
+      document.getElementById('eCategory').value = c.category;
+      document.getElementById('eChance').value = c.chance;
+      document.getElementById('eType').value = c.type;
+      document.getElementById('eSize').value = c.size || '';
+      document.getElementById('eReputation').value = c.reputation || '';
+      document.getElementById('eLat').value = c.lat || '';
+      document.getElementById('eLng').value = c.lng || '';
+    }
+    
+    m.classList.add('editing');
+    m.classList.add('open');
+  }
+
+  function closeDetail(){
+    document.getElementById('modal').classList.remove('open');
+    currentEditName = null;
+  }
+
+  function saveEditData(){
+    const name = document.getElementById('eName').value.trim();
+    const city = document.getElementById('eCity').value.trim();
+    const state = document.getElementById('eState').value.trim().toUpperCase();
+    const category = document.getElementById('eCategory').value;
+    const chance = Math.min(100, Math.max(0, parseInt(document.getElementById('eChance').value, 10) || 0));
+    const type = document.getElementById('eType').value;
+    const size = parseInt(document.getElementById('eSize').value, 10) || 0;
+    const reputation = document.getElementById('eReputation').value.trim();
+    const lat = parseFloat(document.getElementById('eLat').value) || null;
+    const lng = parseFloat(document.getElementById('eLng').value) || null;
+
+    if(!name || !city || !state){ alert('Please complete the primary identity vectors.'); return; }
+    
+    let sizeBand = 'Small';
+    if(size && size >= 5000 && size <= 15000) sizeBand = 'Medium';
+    if(size && size > 15000) sizeBand = 'Large';
+
+    const newData = {name, city, state, category, chance, type, size, sizeBand, reputation, lat, lng};
+    const oldName = currentEditName;
+
+    if(oldName !== null && name !== oldName){
+      if(colleges.some(c=>c.name === name && (c._origName || c.name) !== oldName)){
+        alert('A school with this name already exists.');
+        return;
+      }
+    }
+
+    if(oldName === null){
+      customAdds.push(newData);
+      persistCustom();
+    } else {
+      const target = colleges.find(c=>c.name === oldName);
+      const origNameLookup = target ? (target._origName || oldName) : oldName;
+      const isSeed = COLLEGES.some(s=>s.name === origNameLookup);
+      
+      if(isSeed){
+        overrides[origNameLookup] = {...overrides[origNameLookup], ...newData};
+        persistOverrides();
+      } else {
+        const idx = customAdds.findIndex(c=>c.name === oldName);
+        if(idx !== -1) customAdds[idx] = newData;
+        persistCustom();
+      }
+      
+      trips.forEach(t=>{
+        t.stops.forEach(st=>{
+          if(st.name === oldName) st.name = name;
+        });
+        t.itinerary = null;
+      });
+      persistTrips();
+
+      if(name !== oldName){
+        if(statusMap[oldName]){ statusMap[name] = statusMap[oldName]; delete statusMap[oldName]; persistStatus(); }
+        if(notesMap[oldName]){ notesMap[name] = notesMap[oldName]; delete notesMap[oldName]; persistNotes(); }
+      }
+    }
+
+    closeDetail();
+    refreshStateMenu();
+    updateStats();
+    updateViewContext();
+  }
+
+  function deleteSchoolData(name){
+    if(!confirm(`Are you sure you want to completely purge ${escapeHTML(name)} from your ecosystem tracking?`)) return;
+    
+    const isSeed = COLLEGES.some(s=>s.name === name);
+    if(isSeed){
+      delete overrides[name];
+      persistOverrides();
+    } else {
+      customAdds = customAdds.filter(c=>c.name !== name);
+      persistCustom();
+    }
+
+    delete statusMap[name];
+    delete notesMap[name];
+    persistStatus();
+    persistNotes();
+
+    trips.forEach(t=>{
+      t.stops = t.stops.filter(s=>s.name !== name);
+      t.itinerary = null;
+    });
+    persistTrips();
+
+    closeDetail();
+    refreshStateMenu();
+    updateStats();
+    updateViewContext();
+  }
+
+  /* ---------- TEXT POPUP HANDLING UTILITY ---------- */
+  let activeTextModalController = null;
+
+  function openTextInputModal(title, initialValue, optionsList, onSave){
+    if (activeTextModalController) {
+      activeTextModalController.abort();
+    }
+    activeTextModalController = new AbortController();
+    const { signal } = activeTextModalController;
+
+    document.getElementById('textInputTitle').textContent = title;
+    const body = document.getElementById('optModalBody');
+    body.innerHTML = '';
+    
+    document.getElementById('optionsModal').classList.add('open');
+    
+    optionsList.forEach(opt=>{
+      const btn = document.createElement('button');
+      btn.className = 'row-btn';
+      btn.style.textAlign = 'left';
+      btn.style.padding = '12px';
+      btn.style.fontSize = '13px';
+      
+      const safeCode = escapeHTML(opt.code || opt.name);
+      const safeName = escapeHTML(opt.name);
+      const safeCity = escapeHTML(opt.city);
+      const safeState = escapeHTML(opt.state);
+      const safeNote = escapeHTML(opt.note);
+
+      let lblHtml = `<b>${safeCode}</b>`;
+      if(opt.city) lblHtml += ` · ${safeName} (${safeCity}, ${safeState})`;
+      if(opt.note) lblHtml += ` <span style="color:var(--muted-2);font-size:11px;display:block;margin-top:2px">${safeNote}</span>`;
+      
+      btn.innerHTML = lblHtml;
+      
+      btn.addEventListener('click', ()=>{
+        onSave(opt.code || opt.name);
+        document.getElementById('optionsModal').classList.remove('open');
+        activeTextModalController.abort();
+        activeTextModalController = null;
+      }, { signal });
+      body.appendChild(btn);
+    });
+
+    document.getElementById('optModalClose').addEventListener('click', () => {
+      document.getElementById('optionsModal').classList.remove('open');
+      activeTextModalController.abort();
+      activeTextModalController = null;
+    }, { signal, once: true });
+  }
+
+  /* ---------- ROUTE LOGISTICS DATA INJECTION PLUGINS ---------- */
+  function renderTripsList(){
+    const grid = document.getElementById('tripsGridBody');
+    if(!grid) return;
+    grid.innerHTML = '';
+    
+    if(trips.length === 0){
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:4px;color:var(--muted);font-style:italic">No logistical maps drafted. Construct a new configuration to initiate planning engines.</div>`;
+      return;
+    }
+
+    trips.forEach(t=>{
+      const stopCount = t.stops.length;
+      const totalNights = t.stops.reduce((s,x)=>s+(x.nights||0),0);
+      const tripDays = t.numDays || (totalNights + 1);
+      
+      let routeHtml = `<span>${escapeHTML(t.departCode)}</span>`;
+      t.stops.forEach(st=>{
+        const c = colleges.find(x=>x.name === st.name);
+        const codeLabel = c ? c.state : st.name.substring(0,3).toUpperCase();
+        routeHtml += ` <span class="t-arrow">→</span> <span title="${escapeHTML(st.name)}">${escapeHTML(codeLabel)}</span>`;
+      });
+      routeHtml += ` <span class="t-arrow">→</span> <span>${escapeHTML(t.returnCode || t.departCode)}</span>`;
+
+      const card = document.createElement('div');
+      card.className = 'trip-card';
+      card.innerHTML = `
+        <div class="t-name">${escapeHTML(t.name)}</div>
+        <div class="t-meta">
+          📅 Launch Window: <b>${escapeHTML(t.startDate || 'Not declared')}</b><br>
+          ⏱ Duration Profile: <b>${Number(tripDays)} Days</b> (${Number(stopCount)} campus visits, ${Number(totalNights)} nights stay)
+        </div>
+        <div class="t-route">${routeHtml}</div>
+        <div class="t-actions">
+          <button class="action-btn primary" style="padding:6px 14px;font-size:11px" data-id="${escapeHTML(t.id)}">Initialize Guidance</button>
+        </div>
+      `;
+      
+      card.querySelector('.action-btn').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        openTrip(t.id);
+      });
+      card.addEventListener('click', ()=> openTrip(t.id));
+      
+      grid.appendChild(card);
+    });
+  }
+
+  function openTrip(id) {
+    activeTrip = trips.find(x => x.id === id);
+    if (!activeTrip) return;
+    document.getElementById('trips-list').style.display = 'none';
+    document.getElementById('tripDetail').classList.add('active');
+    renderTripDetail();
+    setTimeout(initTripMap, 100);
+  }
+
+  function closeTrip(){
+    activeTrip = null;
+    document.getElementById('tripDetail').classList.remove('active');
+    document.getElementById('trips-list').style.display = 'block';
+    renderTripsList();
+  }
+
+  function renderTripDetail(){
+    if(!activeTrip) return;
+    const t = activeTrip;
+    document.getElementById('tripTitleEl').textContent = t.name;
+    
+    const stopCount = t.stops.length;
+    const totalNights = t.stops.reduce((s,x)=>s+(x.nights||0),0);
+    const tripDays = t.numDays || (totalNights + 1);
+    
+    let totalDriveMiles = 0;
+    const arrApt = lookupAirportByCode(t.arriveCode);
+    const retApt = lookupAirportByCode(t.returnCode);
+
+    let lastCoords = arrApt ? {lat: arrApt.lat, lng: arrApt.lng} : null;
+    t.stops.forEach(st=>{
+      const c = colleges.find(x=>x.name === st.name);
+      if(c && isFinite(c.lat) && isFinite(c.lng) && lastCoords){
+        totalDriveMiles += haversine(lastCoords.lat, lastCoords.lng, c.lat, c.lng);
+        lastCoords = {lat: c.lat, lng: c.lng};
+      } else if (c && isFinite(c.lat) && isFinite(c.lng)) {
+        lastCoords = {lat: c.lat, lng: c.lng};
+      }
+    });
+    if(retApt && lastCoords){
+      totalDriveMiles += haversine(lastCoords.lat, lastCoords.lng, retApt.lat, retApt.lng);
+    }
+
+    document.getElementById('stopCountEl').textContent = `${stopCount} Inst. · ${tripDays} Days · ~${Math.round(totalDriveMiles)} Total Mi`;
+
+    document.getElementById('cfgTransitDepartCode').textContent = t.departCode;
+    const dpApt = lookupAirportByCode(t.departCode);
+    document.getElementById('cfgTransitDepartName').textContent = dpApt ? dpApt.name : 'Unknown Hub';
+    
+    document.getElementById('cfgStartDate').textContent = t.startDate || 'Click to select launch window';
+    
+    document.getElementById('cfgArriveCode').textContent = t.arriveCode;
+    document.getElementById('cfgArriveName').textContent = arrApt ? arrApt.name : 'Unknown Hub';
+    
+    document.getElementById('cfgReturnCode').textContent = t.returnCode;
+    document.getElementById('cfgReturnName').textContent = retApt ? retApt.name : 'Unknown Hub';
+
+    const list = document.getElementById('stopCardDropzoneContainer');
+    list.innerHTML = '';
+    
+    if(t.stops.length === 0){
+      list.innerHTML = `<div style="text-align:center;padding:24px;font-size:12px;color:var(--muted);font-style:italic">No institutional nodes linked. Add institutions from matrix tracking dashboard views.</div>`;
+    }
+
+    t.stops.forEach((stop, i)=>{
+      const c = colleges.find(x=>x.name === stop.name) || {name: stop.name, city:'Unknown', state:'--', category:'Target', chance:50};
+      const catCls = c.category.toLowerCase().replace(' ','-');
+      const div = document.createElement('div');
+      div.className = 'stop-card';
+      div.draggable = true;
+      div.dataset.idx = i;
+      
+      const safeSchoolName = escapeHTML(c.name);
+      const safeCatCls = escapeHTML(catCls);
+      const safeCategory = escapeHTML(c.category);
+      const safeCity = escapeHTML(c.city);
+      const safeState = escapeHTML(c.state);
+
+      div.innerHTML = `
+        <div class="num">${i+1}</div>
+        <div class="drag-handle" title="Drag to reorder">↕</div>
+        <div class="nm">${safeSchoolName} <span class="badge ${safeCatCls}">${safeCategory}</span></div>
+        <div class="loc">${safeCity}, ${safeState}</div>
+        <div class="info">
+          <span class="item">Chance: <b>${Number(c.chance)}%</b></span>
+          <span class="item">Nights: <b>${Number(stop.nights||0)}</b></span>
+        </div>
+        <div class="stop-actions">
+          <button data-action="nights-up">+1 night</button>
+          <button data-action="nights-down">-1 night</button>
+          <button class="del" data-action="remove-stop">Purge</button>
+        </div>
+      `;
+
+      div.addEventListener('dragstart', (e) => {
+        div.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', i);
+      });
+
+      div.addEventListener('dragend', () => {
+        div.classList.remove('dragging');
+      });
+
+      div.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const draggingEl = list.querySelector('.dragging');
+        if (draggingEl && draggingEl !== div) {
+          const bounding = div.getBoundingClientRect();
+          const offset = e.clientY - bounding.top;
+          if (offset > bounding.height / 2) {
+            div.after(draggingEl);
+          } else {
+            div.before(draggingEl);
+          }
+        }
+      });
+
+      div.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const fromIdx = parseInt(e.dataTransfer.getData('text/plain'), 10);
+        const toIdx = [...list.querySelectorAll('.stop-card')].indexOf(div);
+        
+        // Strict runtime validation bounds checking
+        if (fromIdx !== toIdx && fromIdx >= 0 && fromIdx < t.stops.length && toIdx >= 0 && toIdx < t.stops.length) {
+          const movedItem = t.stops.splice(fromIdx, 1)[0];
+          t.stops.splice(toIdx, 0, movedItem);
+          t.itinerary = null;
+          persistTrips();
+          renderTripDetail();
+          renderTripMapCurrent();
+        }
+      });
+      
+      div.querySelectorAll('button').forEach(b=>{
+        b.addEventListener('click', (e)=>{
+          const act = b.dataset.action;
+          if(act === 'nights-up'){ stop.nights = (stop.nights||0)+1; t.itinerary=null; }
+          else if(act === 'nights-down'){ stop.nights = Math.max(0, (stop.nights||0)-1); t.itinerary=null; }
+          else if(act === 'remove-stop'){ t.stops.splice(i,1); t.itinerary=null; }
+          persistTrips();
+          renderTripDetail();
+          renderTripMapCurrent();
+        });
+      });
+
+      list.appendChild(div);
+    });
+
+    renderItinerary();
+  }
+
+  /* UNIFIED TRAVEL CALCULATION ENGINE LOGISTICS ITINERARY GENERATOR */
+  function generateItinerary(){
+    if(!activeTrip) return [];
+    const t = activeTrip;
+    const days = [];
+    
+    const arrApt = lookupAirportByCode(t.arriveCode);
+    const retApt = lookupAirportByCode(t.returnCode);
+
+    const firstStop = t.stops[0];
+    const firstC = firstStop ? colleges.find(c=>c.name === firstStop.name) : null;
+    const driveFromAirport = (arrApt && firstC && isFinite(firstC.lat) && isFinite(firstC.lng)) ? haversineDriveText(arrApt.lat, arrApt.lng, firstC.lat, firstC.lng) : '';
+
+    days.push({
+      label: "Day 1",
+      dateOffset: 0,
+      events: [
+        {type:'flight', icon:'✈️', title:`Transit Wing Launch Connection`, desc:`Depart regional staging area terminal hub <b>${escapeHTML(t.departCode)}</b>. Arrive local operational tactical center terminal gateway <b>${escapeHTML(t.arriveCode)}</b>.`},
+        ...(driveFromAirport ? [{type:'drive', icon:'🚗', title:`Airport Ground Vector Pivot`, desc:`Collect vehicle support modules. Execute tactical highway mapping route toward target sector site. ${escapeHTML(driveFromAirport)}`}] : [])
+      ]
+    });
+
+    let currentDayNum = 1;
+    t.stops.forEach((stop, idx)=>{
+      const c = colleges.find(x=>x.name === stop.name);
+      const schoolTitleStr = c ? c.name : stop.name;
+      const schoolReputation = c ? (c.reputation || 'Active Portfolio Strata Target') : 'External Target Profile';
+      
+      days.push({
+        label: `Day ${currentDayNum === 1 ? ++currentDayNum : currentDayNum}`,
+        isCampusDay: true,
+        events: [
+          {type:'campus', icon:'🎓', title:`Operational Target Exploration Node: ${escapeHTML(schoolTitleStr)}`, desc:`Execute comprehensive evaluation sweep covering target department offices, demographic densities, and environment vectors. Tier Stratum profile designation matches: <b>${escapeHTML(schoolReputation)}</b>.`}
+        ]
+      });
+
+      const nightsCount = stop.nights || 0;
+      for(let n=0; n<nightsCount; n++){
+        if(n > 0) { currentDayNum++; days.push({ label: `Day ${currentDayNum}`, events:[{type:'stay', icon:'🏨', title:`Extended Regional Assessment Hold`, desc:`Maintain position footprint inside regional sector surrounding <b>${c?escapeHTML(c.city):''}</b> for follow-up investigations.`}] }); }
+      }
+
+      const nextStop = t.stops[idx+1];
+      if(nextStop){
+        const nextC = colleges.find(x=>x.name === nextStop.name);
+        if(c && nextC && isFinite(c.lat) && isFinite(c.lng) && isFinite(nextC.lat) && isFinite(nextC.lng)){
+          const driveText = haversineDriveText(c.lat, c.lng, nextC.lat, nextC.lng);
+          currentDayNum++;
+          days.push({
+            label: `Day ${currentDayNum}`,
+            events: [{type:'drive', icon:'🚗', title:`Inter-Sector Transit Corridor Leg`, desc:`Break tracking footprint from ${escapeHTML(c.name)}. Vector navigate highway path maps tracking towards <b>${escapeHTML(nextC.name)}</b> coordinates. ${escapeHTML(driveText)}`}]
+          });
+        }
+      } else {
+        if(retApt && c && isFinite(c.lat) && isFinite(c.lng)){
+          const driveText = haversineDriveText(c.lat, c.lng, retApt.lat, retApt.lng);
+          currentDayNum++;
+          days.push({
+            label: `Day ${currentDayNum}`,
+            events: [
+              {type:'drive', icon:'🚗', title:`Terminal Extraction Ground Pivot Leg`, desc:`Deconstruct baseline regional deployment operations tracking maps. Navigation transit loop toward exit infrastructure checkpoint <b>${escapeHTML(t.returnCode)}</b>. ${escapeHTML(driveText)}`},
+              {type:'flight', icon:'✈️', title:`Ecosystem Return Strategic Transit Air Leg`, desc:`Board outbound flight vector from <b>${escapeHTML(t.returnCode)}</b> gateway. Clear local operations sector grids and navigate return line back toward home structural departure coordinates hub <b>${escapeHTML(t.departCode)}</b>.`}
+            ]
+          });
+        }
+      }
+    });
+
+    return days;
+  }
+
+  function haversineDriveText(lat1,lng1,lat2,lng2){
+    const miles = haversine(lat1,lng1,lat2,lng2);
+    const hours = miles / 55;
+    if(miles < 30) return `~${Math.round(miles)} mi · ${Math.max(15,Math.round(hours*60))} min drive`;
+    if(hours < 1.5) return `~${Math.round(miles)} mi · ${Math.round(hours*60)} min drive`;
+    return `~${Math.round(miles)} mi · ${Math.floor(hours)}h ${Math.round((hours%1)*60)}m drive`;
+  }
+
+  function renderItinerary(){
+    if(!activeTrip) return;
+    if(!activeTrip.itinerary || activeTrip.itinerary.length === 0){
+      activeTrip.itinerary = generateItinerary();
+      persistTrips();
+    }
+    const body = document.getElementById('itinBody');
+    if(!body) return;
+    body.innerHTML = '';
+    
+    activeTrip.itinerary.forEach(d=>{
+      const dayDiv = document.createElement('div');
+      dayDiv.className = 'timeline-day';
+      
+      let eventsHtml = '';
+      d.events.forEach(ev=>{
+        eventsHtml += `
+          <div class="event">
+            <div class="time"><span class="icon">${escapeHTML(ev.icon)}</span> ${escapeHTML(ev.type.toUpperCase())}</div>
+            <div class="content">
+              <div class="ttl">${escapeHTML(ev.title)}</div>
+              <div class="desc">${ev.desc}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      dayDiv.innerHTML = `
+        <div class="day-header">
+          <span class="title-day">${escapeHTML(d.label)}</span>
+          <span class="date-day">${d.isCampusDay?'Anchor Node Execution Target':'Logistical Channel Vector'}</span>
+        </div>
+        <div class="day-events">${eventsHtml}</div>
+      `;
+      body.appendChild(dayDiv);
+    });
+  }
+
+  /* NEW VECTOR INITIALIZATION BRIDGE FACTORY POPULATOR */
+  function openNewTripModal(seedSchoolName=null){
+    const picker = document.getElementById('schoolPicker');
+    if(!picker) return;
+    picker.innerHTML = '';
+    
+    colleges.forEach(c=>{
+      const div = document.createElement('label');
+      div.className = 'school-opt';
+      const isChecked = (seedSchoolName && c.name === seedSchoolName) ? 'checked' : '';
+      if(isChecked) div.className += ' selected';
+      
+      const safeName = escapeHTML(c.name);
+      const safeCity = escapeHTML(c.city);
+      const safeState = escapeHTML(c.state);
+
+      div.innerHTML = `<input type="checkbox" data-name="${safeName}" ${isChecked}> <span>${safeName} (${safeCity}, ${safeState})</span>`;
+      div.querySelector('input').addEventListener('change', (e)=>{
+        div.classList.toggle('selected', e.target.checked);
+      });
+      picker.appendChild(div);
+    });
+
+    document.getElementById('newTripName').value = seedSchoolName ? `${seedSchoolName} Logistics Route` : '';
+    document.getElementById('newTripModal').classList.add('open');
+  }
+
+  function createTripFromModal(){
+    const name = document.getElementById('newTripName').value.trim() || 'Untitled Strategic Corridor';
+    const departCode = document.getElementById('newTripFrom').value.trim().toUpperCase() || 'SJC';
+    const startDate = document.getElementById('newTripStartDate').value.trim() || 'Mar 15, 2026';
+    const numDays = Math.max(1, parseInt(document.getElementById('newTripDays').value, 10) || 5);
+    const tripType = document.getElementById('newTripType').value || 'auto';
+    
+    const selected = [...document.querySelectorAll('#schoolPicker input:checked')].map(cb=>cb.dataset.name);
+    if(selected.length === 0){ alert('Pick at least one institutional target node to anchor onto this travel profile vector map path.'); return; }
+
+    const states = [...new Set(selected.map(n=>{
+      const c = colleges.find(x=>x.name === n);
+      return c ? c.state : null;
+    }).filter(Boolean))];
+
+    let arriveCode = 'ORD';
+    let returnCode = 'ORD';
+
+    if(states.length > 0 && AIRPORTS[states[0]] && AIRPORTS[states[0]].length > 0){
+      arriveCode = AIRPORTS[states[0]][0].code;
+      returnCode = AIRPORTS[states[0]][0].code;
+    }
+    if(states.length > 1 && tripType === 'openjaw' && AIRPORTS[states[states.length-1]] && AIRPORTS[states[states.length-1]].length > 0){
+      returnCode = AIRPORTS[states[states.length-1]][0].code;
+    }
+
+    const stops = selected.map(n=>({name:n, nights:1}));
+    const newTripObj = {
+      id: 'trip_' + Date.now(),
+      name, departCode, arriveCode, returnCode, startDate, numDays, tripType, stops, itinerary: null
+    };
+
+    trips.push(newTripObj);
+    persistTrips();
+    document.getElementById('newTripModal').classList.remove('open');
+    openTrip(newTripObj.id);
+  }
+
+  function openAddToTripModal(schoolName){
+    addingToTripSchoolName = schoolName;
+    document.getElementById('addToTripSchoolPrompt').innerHTML = `Anchor application vector node <b>${escapeHTML(schoolName)}</b> into an existing travel optimization corridor blueprint array matrix link below:`;
+    
+    const grid = document.getElementById('addToTripListGrid');
+    grid.innerHTML = '';
+    
+    if(trips.length === 0){
+      grid.innerHTML = `<div style="text-align:center;padding:12px;font-size:12px;color:var(--muted);font-style:italic">No logistics pathways configured yet inside this storage footprint module layer.</div>`;
+    }
+
+    trips.forEach(t=>{
+      const div = document.createElement('button');
+      div.className = 'row-btn';
+      div.style.textAlign = 'left';
+      div.style.padding = '10px';
+      div.innerHTML = `⚙️ <b>${escapeHTML(t.name)}</b> <span style="font-size:11px;color:var(--muted);display:block;margin-top:2px">${Number(t.stops.length)} current stops linked · Start: ${escapeHTML(t.startDate||'--')}</span>`;
+      div.addEventListener('click', ()=>{
+        t.stops.push({name:schoolName, nights:1});
+        t.itinerary = null;
+        persistTrips();
+        document.getElementById('addToTripModal').classList.remove('open');
+        document.querySelector('.tab[data-view="trips"]').click();
+        setTimeout(()=> openTrip(t.id), 50);
+      });
+      grid.appendChild(div);
+    });
+
+    document.getElementById('addToTripModal').classList.add('open');
+  }
+
+  function getAirportsForTrip(t) {
+    const states = [...new Set(t.stops.map(st => {
+      const c = colleges.find(x => x.name === st.name);
+      return c ? c.state : null;
+    }).filter(Boolean))];
+    
+    let opts = [];
+    states.forEach(st => { if (AIRPORTS[st]) opts = opts.concat(AIRPORTS[st]); });
+    return opts;
+  }
+
+  /* ---------- TRIP SPATIAL MAP RENDERING FRAMEWORK ---------- */
+  let tripMap = null;
+  let tripMapLayer = null;
+
+  function initTripMap(){
+    const el = document.getElementById('tripMap');
+    if(!el) return;
+    if(tripMap){ tripMap.invalidateSize(); renderTripMapCurrent(); return; }
+    
+    try{
+      tripMap = L.map('tripMap', {scrollWheelZoom:true}).setView([39.5,-96], 4);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(tripMap);
+      renderTripMapCurrent();
+    }catch(e){ console.error("Map layer component initialization failure event logged.", e); }
+  }
+
+  function renderTripMapCurrent(){
+    if(!tripMap || !activeTrip) return;
+    if(tripMapLayer) tripMap.removeLayer(tripMapLayer);
+    
+    tripMapLayer = L.featureGroup().addTo(tripMap);
+    const t = activeTrip;
+    const pathCoords = [];
+
+    const arrApt = lookupAirportByCode(t.arriveCode);
+    const retApt = lookupAirportByCode(t.returnCode);
+
+    if(arrApt){
+      pathCoords.push([arrApt.lat, arrApt.lng]);
+      L.circleMarker([arrApt.lat, arrApt.lng], { radius:8, fillColor: '#22d3ee', color:'#fff', weight:1.5, fillOpacity:0.95 })
+       .bindPopup(`<b>Terminal Arrival Pivot: ${escapeHTML(t.arriveCode)}</b><br>${escapeHTML(arrApt.name)}`)
+       .addTo(tripMapLayer);
+    }
+
+    t.stops.forEach((st, i)=>{
+      const c = colleges.find(x=>x.name === st.name);
+      if(c && isFinite(c.lat) && isFinite(c.lng)){
+        pathCoords.push([c.lat, c.lng]);
+        let dotColor = '#94a3b8';
+        if(c.category === 'Reach') dotColor = '#fda4af';
+        else if(c.category === 'Target') dotColor = '#5eead4';
+        else if(c.category === 'Safety') dotColor = '#fcd34d';
+
+        L.circleMarker([c.lat, c.lng], { radius:7, fillColor: dotColor, color:'#0f172a', weight:1.5, fillOpacity:0.9 })
+         .bindPopup(`<b>Stop ${i+1}: ${escapeHTML(c.name)}</b><br>${escapeHTML(c.city)}, ${escapeHTML(c.state)}<br><span style="font-size:11px;color:var(--muted)">Chance: ${Number(c.chance)}%</span>`)
+         .addTo(tripMapLayer);
+      }
+    });
+
+    if(retApt){
+      pathCoords.push([retApt.lat, retApt.lng]);
+      if(!arrApt || arrApt.code !== retApt.code){
+        L.circleMarker([retApt.lat, retApt.lng], { radius:8, fillColor: '#ec4899', color:'#fff', weight:1.5, fillOpacity:0.95 })
+         .bindPopup(`<b>Terminal Departure Pivot: ${escapeHTML(t.returnCode)}</b><br>${escapeHTML(retApt.name)}`)
+         .addTo(tripMapLayer);
+      }
+    }
+
+    if(pathCoords.length > 1){
+      L.polyline(pathCoords, { color:'#a78bfa', weight:2.5, opacity:0.85, dashArray:'4,6' }).addTo(tripMapLayer);
+      try{ tripMap.fitBounds(tripMapLayer.getBounds(), { padding:[30,30] }); }catch(err){}
+    }
+  }
+
+  /* ---------- APP LIVE SYNCHRONIZATION EVENT WIRING INITIALIZER ---------- */
+  document.addEventListener('DOMContentLoaded', ()=>{
+    loadStorage();
+    refreshStateMenu();
+    updateStats();
+    renderTracker();
+
+    document.querySelectorAll('.tab').forEach(tab=>{
+      tab.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        tab.classList.add('active');
+        updateViewContext();
+      });
+    });
+
+    document.querySelectorAll('.ms-opt input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', (e) => {
+        const opt = e.target.closest('.ms-opt');
+        const msEl = e.target.closest('.ms');
+        const filter = msEl.dataset.filter;
+        const val = opt.dataset.val;
+
+        opt.classList.toggle('checked', e.target.checked);
+        
+        if(e.target.checked) msState[filter].add(val);
+        else msState[filter].delete(val);
+
+        const set = msState[filter];
+        const valEl = msEl.querySelector('.ms-val');
+        if(set.size === 0){ valEl.textContent = 'All'; valEl.classList.remove('active'); }
+        else if(set.size <= 2){ valEl.textContent = [...set].join(', '); valEl.classList.add('active'); }
+        else { valEl.textContent = `${set.size} selected`; valEl.classList.add('active'); }
+
+        if(document.querySelector('.tab.active').dataset.view === 'tracker') renderTracker();
+        else if(document.querySelector('.tab.active').dataset.view === 'kanban') renderKanban();
+      });
+    });
+
+    document.querySelectorAll('.ms-btn').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{
+        e.stopPropagation();
+        const p = btn.parentElement;
+        const isOpen = p.classList.contains('open');
+        document.querySelectorAll('.ms').forEach(m=>m.classList.remove('open'));
+        if(!isOpen) p.classList.add('open');
+      });
+    });
+
+    document.addEventListener('click', ()=>{ document.querySelectorAll('.ms').forEach(m=>m.classList.remove('open')); });
+    document.getElementById('search').addEventListener('input', ()=>{
+      if(document.querySelector('.tab.active').dataset.view === 'tracker') renderTracker();
+      else if(document.querySelector('.tab.active').dataset.view === 'kanban') renderKanban();
+    });
+
+    document.getElementById('clearFiltersBtn').addEventListener('click', ()=>{
+      document.getElementById('search').value = '';
+      document.querySelectorAll('.ms-opt input').forEach(c=>{ c.checked=false; c.closest('.ms-opt').classList.remove('checked'); });
+      for(let k in msState) msState[k].clear();
+      document.querySelectorAll('.ms-val').forEach(v=>{ v.textContent='All'; v.classList.remove('active'); });
+      renderTracker();
+      renderKanban();
+    });
+
+    document.querySelectorAll('table.colleges th[data-sort]').forEach(th=>{
+      th.addEventListener('click', ()=>{
+        const f = th.dataset.sort;
+        if(currentSortField === f){ currentSortAsc = !currentSortAsc; }
+        else { currentSortField = f; currentSortAsc = true; }
+        
+        document.querySelectorAll('table.colleges th').forEach(h=>{ h.classList.remove('sorted'); h.querySelector('.sort-arrow').textContent=''; });
+        th.classList.add('sorted');
+        th.querySelector('.sort-arrow').textContent = currentSortAsc ? ' ▲' : ' ▼';
+        renderTracker();
+      });
+    });
+
+    document.getElementById('trackerBody').addEventListener('change', e=>{
+      if(e.target.classList.contains('status-select')){
+        const name = e.target.dataset.name;
+        statusMap[name] = e.target.value;
+        persistStatus();
+        e.target.className = `status-select s-${escapeHTML(e.target.value)}`;
+      }
+    });
+
+    document.getElementById('trackerBody').addEventListener('input', e=>{
+      if(e.target.classList.contains('notes-input')){
+        notesMap[e.target.dataset.name] = e.target.value;
+        persistNotes();
+      }
+    });
+
+    document.getElementById('trackerBody').addEventListener('click', e=>{
+      const nameAnchor = e.target.closest('.school-name');
+      if(nameAnchor){ e.preventDefault(); openDetail(nameAnchor.dataset.name); return; }
+      
+      const configBtn = e.target.closest('.edit-row-btn');
+      if(configBtn){ e.preventDefault(); openEdit(configBtn.dataset.name); return; }
+
+      const routeBtn = e.target.closest('.trip-btn');
+      if(routeBtn){ e.preventDefault(); openAddToTripModal(routeBtn.dataset.name); return; }
+    });
+
+    document.getElementById('modalClose').addEventListener('click', closeDetail);
+    document.getElementById('modalCloseDetailBtn').addEventListener('click', closeDetail);
+    document.getElementById('editCancelBtn').addEventListener('click', ()=>{
+      if(currentEditName === null) closeDetail();
+      else { document.getElementById('modal').classList.remove('editing'); }
+    });
+    
+    document.getElementById('editFromViewBtn').addEventListener('click', ()=>{ if(currentEditName) openEdit(currentEditName); });
+    document.getElementById('deleteFromViewBtn').addEventListener('click', ()=>{ if(currentEditName) deleteSchoolData(currentEditName); });
+    document.getElementById('editSaveBtn').addEventListener('click', saveEditData);
+    document.getElementById('addBtn').addEventListener('click', () => openEdit(null));
+    
+    document.getElementById('modal').addEventListener('click', (e)=>{ if(e.target.id === 'modal') closeDetail(); });
+    document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closeDetail(); });
+
+    document.getElementById('resetStorageBtn').addEventListener('click', ()=>{
+      if(!confirm('CRITICAL WARN OVERRIDE DESIGNATION: This action purges all custom parameters, notes, statuses, and routes. Reset environment?')) return;
+      localStorage.clear();
+      location.reload();
+    });
+
+    document.getElementById('newTripBtn').addEventListener('click', ()=> openNewTripModal(null));
+    document.getElementById('newTripModalClose').addEventListener('click', ()=> document.getElementById('newTripModal').classList.remove('open'));
+    document.getElementById('newTripCancelBtn').addEventListener('click', ()=> document.getElementById('newTripModal').classList.remove('open'));
+    document.getElementById('newTripSaveBtn').addEventListener('click', createTripFromModal);
+
+    document.getElementById('addToTripModalClose').addEventListener('click', ()=> document.getElementById('addToTripModal').classList.remove('open'));
+    document.getElementById('addToNewTripBtn').addEventListener('click', ()=>{
+      if(!addingToTripSchoolName) return;
+      document.getElementById('addToTripModal').classList.remove('open');
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelector('.tab[data-view="trips"]').classList.add('active');
+      updateViewContext();
+      setTimeout(()=> openNewTripModal(addingToTripSchoolName), 60);
+    });
+
+    document.getElementById('tripBackBtn').addEventListener('click', closeTrip);
+    document.getElementById('printBtn').addEventListener('click', ()=> window.print());
+    
+    document.getElementById('deleteTripBtn').addEventListener('click', ()=>{
+      if(!activeTrip || !confirm(`Permanently drop ${escapeHTML(activeTrip.name)} from tracking arrays?`)) return;
+      trips = trips.filter(x=>x.id !== activeTrip.id);
+      persistTrips();
+      closeTrip();
+    });
+
+    document.querySelectorAll('.config-box button.change').forEach(b=>{
+      b.addEventListener('click', ()=>{
+        if(!activeTrip) return;
+        const targetEditField = b.dataset.edit;
+        const t = activeTrip;
+
+        if(targetEditField === 'dates'){
+          const freshPromptValue = prompt("Declare destination trajectory launch date anchor string:", t.startDate || '');
+          if(freshPromptValue !== null){ t.startDate = freshPromptValue.trim(); t.itinerary=null; persistTrips(); renderTripDetail(); }
+        } else {
+          let modalHeaderTitleStr = targetEditField === 'depart' ? 'Home Operational Launch Gate Hub Airport' : targetEditField === 'arrive' ? 'Target Infrastructure Field Entry Hub Airport' : 'Target Infrastructure Field Extraction Exit Hub Airport';
+          let airportOptionsList = [];
+
+          if(targetEditField === 'depart'){
+            airportOptionsList = AIRPORTS['CA'] || [];
+          } else {
+            airportOptionsList = getAirportsForTrip(t);
+            if(airportOptionsList.length === 0){
+              for(let st in AIRPORTS) airportOptionsList = airportOptionsList.concat(AIRPORTS[st]);
+            }
+          }
+
+          openTextInputModal(modalHeaderTitleStr, t[`${targetEditField}Code`], airportOptionsList, (returnedAirportValueCode)=>{
+            t[`${targetEditField}Code`] = returnedAirportValueCode;
+            t.itinerary = null;
+            persistTrips();
+            renderTripDetail();
+            renderTripMapCurrent();
+          });
+        }
+      });
+    });
+
+    document.querySelectorAll('.tab[data-view="trips"]').forEach(tab=>{
+      tab.addEventListener('click', ()=>{
+        if(activeTrip){ setTimeout(()=>{ if(tripMap) { tripMap.invalidateSize(); renderTripMapCurrent(); } else { initTripMap(); } }, 120); }
+      });
+    });
+  });
+  </script>
+</body>
+</html>
+
+```
